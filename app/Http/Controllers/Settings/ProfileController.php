@@ -33,7 +33,7 @@ class ProfileController extends Controller
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+            $request->user()->email_verificado_em = null;
         }
 
         $request->user()->save();
@@ -52,7 +52,12 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        // O dono que exclui a conta leva o negócio junto (o banco apaga os dados dele em cascata).
+        if ($user->ehDono()) {
+            $user->negocio->delete();
+        } else {
+            $user->delete();
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

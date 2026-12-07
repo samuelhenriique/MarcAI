@@ -16,41 +16,44 @@ Além de ser um produto funcional, o MarcAI é um projeto de estudo para pratica
 ## Funcionalidades
 
 **Painel do negócio**
+
 - Cadastro de serviços (nome, duração, preço) e profissionais
 - Horários de atendimento, folgas e bloqueios
 - Agenda em formato de calendário, com status de cada agendamento
 - Clientes e histórico de atendimentos
 
 **Agendamento pelo cliente**
+
 - Página pública do negócio com os serviços e os horários livres
 - Escolha de serviço, profissional, data e horário
 - Confirmação, cancelamento e reagendamento
 
 **Assistente de IA**
+
 - Chat em que o cliente pede em linguagem natural, por exemplo "quero cortar o cabelo sexta à tarde"
 - A IA consulta os horários livres, sugere opções, confirma e cria o agendamento
 - Nunca agenda sem confirmação explícita do cliente
 
 ## Stack
 
-| Camada | Tecnologia |
-| --- | --- |
-| Back-end | PHP 8.3+, Laravel |
-| Front-end | React, TypeScript, Inertia.js, Tailwind CSS |
-| Banco de dados | PostgreSQL |
+| Camada            | Tecnologia                                          |
+| ----------------- | --------------------------------------------------- |
+| Back-end          | PHP 8.3+, Laravel                                   |
+| Front-end         | React, TypeScript, Inertia.js, Tailwind CSS         |
+| Banco de dados    | PostgreSQL                                          |
 | Filas e agendador | Laravel Queue (driver database) e Laravel Scheduler |
-| Testes | Pest (back-end) |
-| IA | API da OpenAI ou da Anthropic, com tool calling |
+| Testes            | Pest (back-end)                                     |
+| IA                | API da OpenAI ou da Anthropic, com tool calling     |
 
 ## Integrações
 
-| Integração | Para quê | Custo |
-| --- | --- | --- |
-| Telegram Bot API | Lembretes e confirmação de agendamento | Gratuito |
-| Google Calendar API | Agendamentos aparecem na agenda do profissional (OAuth) | Gratuito |
-| Mercado Pago | Cobrança de sinal, em modo de teste, confirmada por webhook | Gratuito no sandbox |
-| API de IA | Assistente de agendamento | Pago por uso, poucos centavos em testes |
-| WhatsApp Cloud API | Opcional, no futuro, em modo de teste | Gratuito para testes |
+| Integração          | Para quê                                                    | Custo                                   |
+| ------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| Telegram Bot API    | Lembretes e confirmação de agendamento                      | Gratuito                                |
+| Google Calendar API | Agendamentos aparecem na agenda do profissional (OAuth)     | Gratuito                                |
+| Mercado Pago        | Cobrança de sinal, em modo de teste, confirmada por webhook | Gratuito no sandbox                     |
+| API de IA           | Assistente de agendamento                                   | Pago por uso, poucos centavos em testes |
+| WhatsApp Cloud API  | Opcional, no futuro, em modo de teste                       | Gratuito para testes                    |
 
 ## Modelo de dados (inicial)
 
@@ -77,13 +80,13 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
 
 ## Decisões
 
-| Tema | Decisão |
-| --- | --- |
-| Negócios | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio. |
-| Cliente final | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2. |
-| Painel | Donos e profissionais entram com e-mail e senha. |
-| Provedor de IA | Escolhido na etapa 5. O código fica isolado atrás de uma interface para permitir a troca. |
-| Hospedagem | Escolhida na etapa 6. |
+| Tema           | Decisão                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Negócios       | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio. |
+| Cliente final  | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2.                         |
+| Painel         | Donos e profissionais entram com e-mail e senha.                                                                                                                             |
+| Provedor de IA | Escolhido na etapa 5. O código fica isolado atrás de uma interface para permitir a troca.                                                                                    |
+| Hospedagem     | Escolhida na etapa 6.                                                                                                                                                        |
 
 ## Fluxo de trabalho
 

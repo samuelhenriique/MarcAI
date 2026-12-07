@@ -1,17 +1,26 @@
-export type User = {
+export type Usuario = {
     id: number;
-    name: string;
+    nome: string;
     email: string;
     avatar?: string;
-    email_verified_at: string | null;
+    negocio_id: number;
+    papel: 'dono' | 'profissional';
+    email_verificado_em: string | null;
     two_factor_enabled?: boolean;
-    created_at: string;
-    updated_at: string;
+    criado_em: string;
+    atualizado_em: string;
     [key: string]: unknown;
 };
 
+export type Negocio = {
+    id: number;
+    nome: string;
+    slug: string;
+};
+
 export type Auth = {
-    user: User;
+    user: Usuario;
+    negocio: Negocio | null;
 };
 
 export type Passkey = {

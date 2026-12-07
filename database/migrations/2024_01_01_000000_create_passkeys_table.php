@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('passkeys', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // A coluna user_id é fixa no pacote de passkeys; a tabela de usuários é "usuarios"
+            $table->foreignId('user_id')->constrained('usuarios')->cascadeOnDelete();
             $table->string('name');
             $table->string('credential_id')->unique();
             $table->json('credential');
