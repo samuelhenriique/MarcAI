@@ -54,13 +54,14 @@ Além de ser um produto funcional, o MarcAI é um projeto de estudo para pratica
 
 ## Modelo de dados (inicial)
 
-- **Negócio**: dados do estabelecimento e configurações
+- **Negócio**: dados do estabelecimento, endereço da página pública (slug) e configurações
+- **Usuário**: dono ou profissional que acessa o painel, vinculado a um negócio
 - **Profissional**: quem atende, vinculado a um negócio
 - **Serviço**: nome, duração e preço
 - **Disponibilidade**: horários de atendimento por profissional e dia da semana
 - **Bloqueio**: folgas, feriados e intervalos
-- **Cliente**: nome, contato e identificador do Telegram
-- **Agendamento**: cliente, profissional, serviço, início, fim e status
+- **Cliente**: nome, e-mail, telefone e identificador do Telegram
+- **Agendamento**: cliente, profissional, serviço, início, fim, status e token do link de gerenciamento
 - **Pagamento**: valor do sinal, status e referência no Mercado Pago
 
 ## Etapas
@@ -74,13 +75,39 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
 - [ ] **5. Assistente de IA**: chat com tool calling (consultar horários, criar, cancelar e reagendar) e confirmação antes de qualquer ação
 - [ ] **6. Publicação**: testes automatizados no GitHub Actions, deploy e uma versão de demonstração
 
-## Decisões em aberto
+## Decisões
 
-- Um negócio só (mais simples) ou vários negócios na mesma instalação (multi-tenant)
-- Como o cliente se identifica: conta com senha, link mágico por e-mail ou só pelo Telegram
-- Qual provedor de IA usar no assistente
-- Onde hospedar a versão de demonstração
+| Tema | Decisão |
+| --- | --- |
+| Negócios | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio. |
+| Cliente final | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2. |
+| Painel | Donos e profissionais entram com e-mail e senha. |
+| Provedor de IA | Escolhido na etapa 5. O código fica isolado atrás de uma interface para permitir a troca. |
+| Hospedagem | Escolhida na etapa 6. |
+
+## Fluxo de trabalho
+
+- Cada tarefa vira uma issue no GitHub.
+- Cada etapa é feita numa branch própria, como `etapa-1/base`, e entra na `main` por pull request.
 
 ## Como rodar
 
-Instruções serão adicionadas na etapa 1.
+Requisitos: PHP 8.3+, Composer, Node.js 20+ e PostgreSQL.
+
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+```
+
+No `.env`, preencha `DB_USERNAME` e `DB_PASSWORD` do PostgreSQL. Depois:
+
+```bash
+php artisan migrate   # cria o banco "marcai" se ele ainda não existir
+composer run dev      # servidor, fila e Vite juntos
+```
+
+A aplicação abre em http://localhost:8000.
+
+Para rodar os testes: `php artisan test`.
