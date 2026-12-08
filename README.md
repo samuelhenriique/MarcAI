@@ -81,7 +81,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
   - [x] Negócios e vínculo do usuário ao negócio
   - [x] Cadastro de serviços
   - [x] Cadastro de profissionais
-  - [ ] Horários de atendimento, folgas e bloqueios
+  - [x] Horários de atendimento, folgas e bloqueios
   - [ ] Cálculo de horários livres
   - [ ] Tela de agendamento
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot

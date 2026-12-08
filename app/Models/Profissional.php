@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -78,6 +79,26 @@ class Profissional extends Model
     public function servicos(): BelongsToMany
     {
         return $this->belongsToMany(Servico::class, 'profissional_servico');
+    }
+
+    /**
+     * Intervalos da semana em que atende.
+     *
+     * @return HasMany<HorarioAtendimento, $this>
+     */
+    public function horarios(): HasMany
+    {
+        return $this->hasMany(HorarioAtendimento::class);
+    }
+
+    /**
+     * Folgas só deste profissional (os bloqueios do negócio inteiro ficam de fora).
+     *
+     * @return HasMany<Bloqueio, $this>
+     */
+    public function bloqueios(): HasMany
+    {
+        return $this->hasMany(Bloqueio::class);
     }
 
     /**

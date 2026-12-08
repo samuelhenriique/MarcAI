@@ -97,11 +97,29 @@ Esta é a regra mais importante de segurança do sistema.
 
 ## 7. Horários de atendimento e bloqueios (#4)
 
-- [Planejada] Cada profissional tem **horários de atendimento por dia da semana** (por exemplo, segunda de 9h às 12h e de 13h às 18h).
-- [Planejada] **Bloqueios** tiram horários da agenda: folgas, feriados, intervalos.
-- [Planejada] Os horários são interpretados no **fuso horário do negócio**.
-- [A decidir] Bloqueios podem valer para o negócio inteiro (feriado) ou só para um profissional (folga)? Ou para os dois casos?
-- [A decidir] Um dia pode ter mais de um intervalo de atendimento?
+**Horários de atendimento**
+
+- [Implementada] Cada profissional tem **horários de atendimento por dia da semana**. Um dia pode ter **vários intervalos** (por exemplo, segunda de 9h às 12h e de 13h às 18h), até 6 por dia. Dia sem intervalo fica fechado.
+- [Implementada] O **início vem antes do fim**, e os intervalos de um mesmo dia **não se sobrepõem**. Encostar é permitido (09:00–12:00 e 12:00–13:00).
+- [Implementada] Os horários andam de **5 em 5 minutos**, como a duração dos serviços.
+- [Implementada] A tela edita a **semana inteira de uma vez**: o que é salvo substitui a semana anterior. Tem um atalho para copiar a segunda para os dias úteis.
+- [Implementada] A hora é a do relógio, no **fuso horário do negócio** (09:00 é 09:00 local, sem conversão para UTC).
+- [Implementada] Profissional sem horários não pode ser agendado, e a lista de profissionais avisa isso.
+
+**Bloqueios**
+
+- [Implementada] **Bloqueios** tiram horários da agenda: feriados, folgas, consultas etc.
+- [Implementada] Um bloqueio vale para o **negócio inteiro** (todos os profissionais, como um feriado) ou **só para um profissional** (como uma folga).
+- [Implementada] Pode ser de **dias inteiros** (de 00:00 do primeiro dia até 00:00 do dia seguinte ao último) ou de um **horário específico**, que pode atravessar a noite.
+- [Implementada] As datas são digitadas no fuso do negócio e **guardadas em UTC**. O fim é exclusivo.
+- [Implementada] O fim precisa ser depois do início e **não pode já ter passado**. Bloqueios sobrepostos são permitidos.
+- [Implementada] O **motivo** é opcional (até 100 caracteres) e só aparece no painel.
+- [Implementada] Bloqueio **pode ser removido** de verdade, porque nenhum agendamento aponta para ele. Não tem edição: remova e crie outro.
+- [Implementada] A lista mostra só os bloqueios **em andamento ou futuros**.
+- [Implementada] Só o dono gerencia horários e bloqueios. Os profissionais do painel veem os bloqueios, mas não alteram nada.
+- [A decidir] O profissional do painel pode cadastrar as próprias folgas?
+
+> No código: as tabelas se chamam `horarios_atendimento` e `bloqueios` (a issue diz `availabilities` e `blocks`). As telas ficam em `/profissionais/{id}/horarios`, `/bloqueios` e `/bloqueios/novo`. O escopo `Bloqueio::queValemPara($profissional)` traz as folgas dele e os bloqueios do negócio inteiro, para o cálculo de horários livres (#5).
 
 ---
 
@@ -149,7 +167,6 @@ Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
 | Issue | Decisão                                                                                     |
 | ----- | ------------------------------------------------------------------------------------------- |
-| #4    | Bloqueio do negócio ou do profissional; vários intervalos por dia                           |
 | #5    | Antecedência mínima; limite no futuro; intervalo entre horários oferecidos                  |
 | #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                       |
-| —     | Mudança de slug; mais de um dono por negócio                                                |
+| —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas      |

@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { KeyRound, Pencil, Plus } from 'lucide-react';
+import { Clock, KeyRound, Pencil, Plus } from 'lucide-react';
 import ProfissionalController from '@/actions/App/Http/Controllers/ProfissionalController';
 import Heading from '@/components/heading';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
 import { create, edit, index } from '@/routes/profissionais';
+import { edit as editarHorarios } from '@/routes/profissionais/horarios';
 
 type Profissional = {
     id: number;
@@ -16,6 +17,8 @@ type Profissional = {
     /** Usuário do painel ligado ao profissional, se houver. */
     usuario: { nome: string; email: string } | null;
     servicos: { id: number; nome: string; ativo: boolean }[];
+    /** Se já tem algum intervalo de atendimento na semana. */
+    tem_horarios: boolean;
 };
 
 type Props = {
@@ -128,6 +131,12 @@ function LinhaDoProfissional({
                         </p>
                     )}
 
+                    {!profissional.tem_horarios && (
+                        <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                            Sem horários de atendimento: não pode ser agendado.
+                        </p>
+                    )}
+
                     {profissional.servicos.length === 0 ? (
                         <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
                             Nenhum serviço escolhido: não pode ser agendado.
@@ -152,6 +161,12 @@ function LinhaDoProfissional({
 
             {podeGerenciar && (
                 <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={editarHorarios(profissional.id)}>
+                            <Clock />
+                            Horários
+                        </Link>
+                    </Button>
                     <Button variant="outline" size="sm" asChild>
                         <Link href={edit(profissional.id)}>
                             <Pencil />
