@@ -2,7 +2,7 @@
 
 Agenda inteligente para pequenos negócios, como salões, barbearias, clínicas e estúdios. O cliente marca um horário pelo site ou conversando com um assistente de IA. O negócio recebe tudo organizado, com lembretes automáticos, sincronização com o Google Calendar e cobrança de sinal.
 
-> Status: em planejamento. Este documento descreve como o projeto será construído.
+> Status: em desenvolvimento, na etapa 1 (Base). O andamento de cada etapa está em [Etapas](#etapas).
 
 ## Objetivo
 
@@ -12,6 +12,10 @@ Além de ser um produto funcional, o MarcAI é um projeto de estudo para pratica
 - Integrações com APIs externas: OAuth, webhooks e tratamento de falhas
 - Front-end em React + TypeScript com uma interface bem acabada
 - Fluxos com IA: um assistente que usa ferramentas para consultar horários e agendar
+
+## Regras de negócio
+
+As regras de como o sistema deve se comportar, e as decisões ainda em aberto, ficam em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 
 ## Funcionalidades
 
@@ -71,7 +75,15 @@ Além de ser um produto funcional, o MarcAI é um projeto de estudo para pratica
 
 Cada etapa entrega algo funcionando e é publicada no repositório antes da próxima.
 
-- [ ] **1. Base**: projeto Laravel + React (Inertia), autenticação, cadastro de serviços, profissionais e horários, cálculo de horários livres e tela de agendamento
+- [ ] **1. Base** (em andamento)
+  - [x] Projeto Laravel + React (Inertia), TypeScript, Tailwind e Pest
+  - [x] Autenticação
+  - [x] Negócios e vínculo do usuário ao negócio
+  - [ ] Cadastro de serviços
+  - [ ] Cadastro de profissionais
+  - [ ] Horários de atendimento, folgas e bloqueios
+  - [ ] Cálculo de horários livres
+  - [ ] Tela de agendamento
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
