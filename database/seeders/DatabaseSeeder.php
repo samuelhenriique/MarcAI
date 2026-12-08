@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Bloqueio;
+use App\Models\HorarioAtendimento;
 use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Servico;
@@ -53,15 +55,54 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // O dono também atende; o segundo entra no painel; Carlos não tem login.
-        Profissional::factory()->doUsuario($dono)->create()
-            ->servicos()->attach(collect($servicos)->pluck('id'));
+        $profissionalDono = Profissional::factory()->doUsuario($dono)->create();
+        $profissionalDono->servicos()->attach(collect($servicos)->pluck('id'));
 
-        Profissional::factory()->doUsuario($usuarioProfissional)->create()
-            ->servicos()->attach([$servicos['Corte masculino']->id, $servicos['Barba']->id]);
+        $profissionalDoPainel = Profissional::factory()->doUsuario($usuarioProfissional)->create();
+        $profissionalDoPainel->servicos()->attach([$servicos['Corte masculino']->id, $servicos['Barba']->id]);
 
-        Profissional::factory()->doNegocio($negocio)->create(['nome' => 'Carlos'])
-            ->servicos()->attach([$servicos['Barba']->id]);
+        $carlos = Profissional::factory()->doNegocio($negocio)->create(['nome' => 'Carlos']);
+        $carlos->servicos()->attach([$servicos['Barba']->id]);
 
         Profissional::factory()->doNegocio($negocio)->inativo()->create(['nome' => 'Rafael (de férias)']);
+
+        // Semana: o dono fecha para o almoço; os outros trabalham direto
+        $this->semana($profissionalDono, [1, 2, 3, 4, 5], [['09:00', '12:00'], ['13:00', '18:00']]);
+        $this->semana($profissionalDono, [6], [['08:00', '12:00']]);
+        $this->semana($profissionalDoPainel, [2, 3, 4, 5, 6], [['10:00', '19:00']]);
+        $this->semana($carlos, [1, 2, 3, 4, 5], [['09:00', '18:00']]);
+
+        // Um feriado do negócio inteiro e uma folga do Carlos, sempre no futuro
+        $fuso = $negocio->fuso_horario;
+        $feriado = now($fuso)->addWeeks(2)->startOfDay();
+
+        Bloqueio::factory()->doNegocio($negocio)->create([
+            'inicio' => $feriado->utc(),
+            'fim' => $feriado->addDay()->utc(),
+            'motivo' => 'Feriado',
+        ]);
+
+        $folga = now($fuso)->addWeek()->startOfDay()->setTime(14, 0);
+
+        Bloqueio::factory()->doProfissional($carlos)->create([
+            'inicio' => $folga->utc(),
+            'fim' => $folga->addHours(3)->utc(),
+            'motivo' => 'Consulta médica',
+        ]);
+    }
+
+    /**
+     * Cria os mesmos intervalos em vários dias da semana.
+     *
+     * @param  list<int>  $dias
+     * @param  list<array{0: string, 1: string}>  $intervalos
+     */
+    private function semana(Profissional $profissional, array $dias, array $intervalos): void
+    {
+        foreach ($dias as $dia) {
+            foreach ($intervalos as [$inicio, $fim]) {
+                HorarioAtendimento::factory()->doProfissional($profissional)->noDia($dia, $inicio, $fim)->create();
+            }
+        }
     }
 }

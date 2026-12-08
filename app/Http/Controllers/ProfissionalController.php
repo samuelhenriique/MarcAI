@@ -31,6 +31,7 @@ class ProfissionalController extends Controller
                 'usuario:id,nome,email',
                 'servicos' => fn ($query) => $query->orderBy('nome')->select('servicos.id', 'servicos.nome', 'servicos.ativo'),
             ])
+            ->withExists('horarios')
             ->orderByDesc('ativo')
             ->orderBy('nome')
             ->get()
@@ -39,6 +40,7 @@ class ProfissionalController extends Controller
                 'foto_url' => $profissional->urlDaFoto(),
                 'usuario' => $profissional->usuario?->only(['nome', 'email']),
                 'servicos' => $profissional->servicos->map->only(['id', 'nome', 'ativo'])->values(),
+                'tem_horarios' => (bool) $profissional->getAttribute('horarios_exists'),
             ]);
 
         return Inertia::render('profissionais/index', [

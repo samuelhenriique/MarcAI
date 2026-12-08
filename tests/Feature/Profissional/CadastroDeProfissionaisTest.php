@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Bloqueio;
+use App\Models\HorarioAtendimento;
 use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
@@ -403,5 +405,7 @@ test('o seeder de desenvolvimento cria profissionais com serviços', function ()
     expect($profissionais)->toHaveCount(4)
         ->and($profissionais->where('ativo', true))->toHaveCount(3)
         ->and($profissionais->whereNotNull('usuario_id'))->toHaveCount(2)
-        ->and($profissionais->firstWhere('nome', 'Carlos')->servicos_count)->toBe(1);
+        ->and($profissionais->firstWhere('nome', 'Carlos')->servicos_count)->toBe(1)
+        ->and(HorarioAtendimento::withoutGlobalScope(EscopoDoNegocio::class)->count())->toBe(21)
+        ->and(Bloqueio::withoutGlobalScope(EscopoDoNegocio::class)->where('fim', '>', now())->count())->toBe(2);
 });
