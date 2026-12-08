@@ -79,7 +79,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
   - [x] Projeto Laravel + React (Inertia), TypeScript, Tailwind e Pest
   - [x] Autenticação
   - [x] Negócios e vínculo do usuário ao negócio
-  - [ ] Cadastro de serviços
+  - [x] Cadastro de serviços
   - [ ] Cadastro de profissionais
   - [ ] Horários de atendimento, folgas e bloqueios
   - [ ] Cálculo de horários livres

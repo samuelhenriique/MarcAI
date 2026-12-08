@@ -55,6 +55,14 @@ class Negocio extends Model
     }
 
     /**
+     * @return HasMany<Servico, $this>
+     */
+    public function servicos(): HasMany
+    {
+        return $this->hasMany(Servico::class);
+    }
+
+    /**
      * Gera um slug único a partir do nome, como "barbearia-do-joao" ou "barbearia-do-joao-2".
      */
     public static function slugUnicoPara(string $nome): string
