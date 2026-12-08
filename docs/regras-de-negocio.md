@@ -44,7 +44,8 @@ Quando uma regra mudar, atualize este arquivo no mesmo pull request.
 - [Implementada] O **e-mail é único no sistema inteiro**. A mesma pessoa não pode ter conta em dois negócios com o mesmo e-mail.
 - [Implementada] Quando o **dono exclui a conta**, o negócio é excluído junto, com todos os dados dele (usuários, e futuramente serviços, agendamentos etc.).
 - [Implementada] Quando um **profissional exclui a conta**, só ele sai. O negócio continua.
-- [Planejada] O dono convida ou cadastra profissionais para o negócio (#3).
+- [Implementada] O dono cadastra os profissionais e pode ligar cada um a um usuário do painel (#3, ver seção 6).
+- [Planejada] O dono convida novos usuários (profissionais) para entrar no painel do negócio.
 - [A decidir] Um negócio pode ter mais de um dono?
 
 ---
@@ -71,7 +72,7 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] **Preço**: obrigatório, nunca negativo, até R$ 999.999,99. **Zero significa gratuito** e aparece como "Gratuito". É guardado em **centavos** (número inteiro), para evitar erros de arredondamento. O dono digita em reais: `35`, `35,5` ou `35,50`.
 - [Implementada] **Serviço nunca é excluído, só desativado.** Pode ser reativado. Na lista do painel, os ativos aparecem primeiro.
 - [Planejada] Um serviço desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
-- [Implementada] Nesta issue o serviço é do negócio, sem ligação com profissionais. **Quais profissionais fazem cada serviço é decidido na #3.**
+- [Implementada] **Cada profissional tem a sua lista de serviços** (decidido na #3, ver seção 6).
 
 > No código: a tabela se chama `servicos` (a issue diz `services`, mas o projeto usa nomes em português). As telas ficam em `/servicos`, `/servicos/novo` e `/servicos/{id}/editar`.
 
@@ -79,12 +80,18 @@ Esta é a regra mais importante de segurança do sistema.
 
 ## 6. Profissionais (#3)
 
-- [Planejada] Profissional é quem atende. Pertence a um negócio.
-- [A decidir] O profissional é sempre um usuário do painel? Sugestão: uma tabela `profissionais` com um `usuario_id` opcional, porque:
-    - o dono também pode atender;
-    - nem todo profissional precisa entrar no painel.
-- [A decidir] Um profissional desativado continua aparecendo nos agendamentos antigos?
-- [A decidir] Todo profissional faz todos os serviços, ou cada profissional tem a sua lista? (vindo da #2)
+- [Implementada] Profissional é quem atende. Pertence a um negócio. Tem **nome** (até 100 caracteres), **foto** (opcional) e se está **ativo**.
+- [Implementada] Só o dono cadastra, edita, desativa e reativa. Os profissionais do negócio **veem** a lista, mas não alteram nada.
+- [Implementada] **O profissional pode ou não estar ligado a um usuário do painel**, porque o dono também pode atender e nem todo profissional precisa entrar no painel.
+    - Só usuários do mesmo negócio podem ser ligados.
+    - Um usuário é **no máximo um** profissional.
+    - Se o usuário excluir a conta, o profissional continua, sem acesso ao painel.
+- [Implementada] **Cada profissional tem a sua lista de serviços**, escolhida pelo dono entre os serviços do negócio. A lista pode ficar vazia, mas aí o profissional não pode ser agendado (o painel avisa).
+- [Implementada] **Profissional nunca é excluído, só desativado.** Pode ser reativado e mantém a lista de serviços. Na lista do painel, os ativos aparecem primeiro.
+- [Planejada] Um profissional desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
+- [Implementada] **Foto**: JPG, PNG ou WebP, até 2 MB. Ao trocar ou remover, a foto antiga é apagada.
+
+> No código: as tabelas se chamam `profissionais` e `profissional_servico` (a issue diz `professionals`). As telas ficam em `/profissionais`, `/profissionais/novo` e `/profissionais/{id}/editar`. As fotos ficam no disco `public` (rode `php artisan storage:link` uma vez).
 
 ---
 
@@ -142,7 +149,6 @@ Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
 | Issue | Decisão                                                                                     |
 | ----- | ------------------------------------------------------------------------------------------- |
-| #3    | Profissional ligado ou não a um usuário; profissional desativado; serviços por profissional |
 | #4    | Bloqueio do negócio ou do profissional; vários intervalos por dia                           |
 | #5    | Antecedência mínima; limite no futuro; intervalo entre horários oferecidos                  |
 | #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                       |

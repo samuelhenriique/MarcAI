@@ -80,7 +80,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
   - [x] Autenticação
   - [x] Negócios e vínculo do usuário ao negócio
   - [x] Cadastro de serviços
-  - [ ] Cadastro de profissionais
+  - [x] Cadastro de profissionais
   - [ ] Horários de atendimento, folgas e bloqueios
   - [ ] Cálculo de horários livres
   - [ ] Tela de agendamento
@@ -119,8 +119,9 @@ php artisan key:generate
 No `.env`, preencha `DB_USERNAME` e `DB_PASSWORD` do PostgreSQL. Depois:
 
 ```bash
-php artisan migrate   # cria o banco "marcai" se ele ainda não existir
-composer run dev      # servidor, fila e Vite juntos
+php artisan migrate        # cria o banco "marcai" se ele ainda não existir
+php artisan storage:link   # para as fotos dos profissionais
+composer run dev           # servidor, fila e Vite juntos
 ```
 
 A aplicação abre em http://localhost:8000.

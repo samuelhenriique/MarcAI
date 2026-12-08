@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,7 @@ use Laravel\Passkeys\Passkeys;
  * @property int $negocio_id
  * @property PapelUsuario $papel
  * @property-read Negocio $negocio
+ * @property-read Profissional|null $profissional
  * @property string $nome
  * @property string $email
  * @property Carbon|null $email_verificado_em
@@ -80,6 +82,16 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function negocio(): BelongsTo
     {
         return $this->belongsTo(Negocio::class);
+    }
+
+    /**
+     * O cadastro de profissional deste usuário, se ele atende clientes.
+     *
+     * @return HasOne<Profissional, $this>
+     */
+    public function profissional(): HasOne
+    {
+        return $this->hasOne(Profissional::class);
     }
 
     /**
