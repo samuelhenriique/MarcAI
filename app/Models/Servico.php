@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -64,6 +65,16 @@ class Servico extends Model
             'preco_centavos' => 'integer',
             'ativo' => 'boolean',
         ];
+    }
+
+    /**
+     * Profissionais que fazem este serviço.
+     *
+     * @return BelongsToMany<Profissional, $this>
+     */
+    public function profissionais(): BelongsToMany
+    {
+        return $this->belongsToMany(Profissional::class, 'profissional_servico');
     }
 
     /**

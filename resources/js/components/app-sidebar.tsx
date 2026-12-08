@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Tag } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Tag, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,6 +14,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as profissionais } from '@/routes/profissionais';
 import { index as servicos } from '@/routes/servicos';
 import type { NavItem } from '@/types';
 
@@ -27,6 +28,11 @@ const mainNavItems: NavItem[] = [
         title: 'Serviços',
         href: servicos(),
         icon: Tag,
+    },
+    {
+        title: 'Profissionais',
+        href: profissionais(),
+        icon: Users,
     },
 ];
 
