@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
-class CreateNewUser implements CreatesNewUsers
+class CriarNovoUsuario implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
