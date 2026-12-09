@@ -165,8 +165,8 @@ Estas regras serão detalhadas quando cada etapa começar.
 
 Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
-| Issue | Decisão                                                                                     |
-| ----- | ------------------------------------------------------------------------------------------- |
-| #5    | Antecedência mínima; limite no futuro; intervalo entre horários oferecidos                  |
-| #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                       |
-| —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas      |
+| Issue | Decisão                                                                                 |
+| ----- | --------------------------------------------------------------------------------------- |
+| #5    | Antecedência mínima; limite no futuro; intervalo entre horários oferecidos              |
+| #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                   |
+| —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas |

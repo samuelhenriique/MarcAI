@@ -76,14 +76,14 @@ As regras de como o sistema deve se comportar, e as decisões ainda em aberto, f
 Cada etapa entrega algo funcionando e é publicada no repositório antes da próxima.
 
 - [ ] **1. Base** (em andamento)
-  - [x] Projeto Laravel + React (Inertia), TypeScript, Tailwind e Pest
-  - [x] Autenticação
-  - [x] Negócios e vínculo do usuário ao negócio
-  - [x] Cadastro de serviços
-  - [x] Cadastro de profissionais
-  - [x] Horários de atendimento, folgas e bloqueios
-  - [ ] Cálculo de horários livres
-  - [ ] Tela de agendamento
+    - [x] Projeto Laravel + React (Inertia), TypeScript, Tailwind e Pest
+    - [x] Autenticação
+    - [x] Negócios e vínculo do usuário ao negócio
+    - [x] Cadastro de serviços
+    - [x] Cadastro de profissionais
+    - [x] Horários de atendimento, folgas e bloqueios
+    - [ ] Cálculo de horários livres
+    - [ ] Tela de agendamento
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
