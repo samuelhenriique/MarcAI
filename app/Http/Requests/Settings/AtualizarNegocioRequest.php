@@ -42,6 +42,9 @@ class AtualizarNegocioRequest extends FormRequest
             ],
             'telefone' => ['nullable', 'string', 'max:20'],
             'fuso_horario' => ['required', 'timezone:per_country,BR'],
+            'antecedencia_minima_minutos' => ['required', 'integer', Rule::in(Negocio::ANTECEDENCIAS_MINIMAS)],
+            'limite_dias_futuro' => ['required', 'integer', 'min:1', 'max:'.Negocio::LIMITE_DIAS_FUTURO_MAXIMO],
+            'intervalo_horarios_minutos' => ['required', 'integer', Rule::in(Negocio::INTERVALOS_DE_HORARIOS)],
         ];
     }
 
@@ -55,6 +58,9 @@ class AtualizarNegocioRequest extends FormRequest
             'slug' => 'endereço da página',
             'telefone' => 'telefone',
             'fuso_horario' => 'fuso horário',
+            'antecedencia_minima_minutos' => 'antecedência mínima',
+            'limite_dias_futuro' => 'limite de dias',
+            'intervalo_horarios_minutos' => 'intervalo entre horários',
         ];
     }
 

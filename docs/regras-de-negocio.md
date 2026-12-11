@@ -32,6 +32,7 @@ Quando uma regra mudar, atualize este arquivo no mesmo pull request.
     - Tem de 3 a 60 caracteres, só letras minúsculas, números e hífens. O que o dono digitar é convertido para esse formato (acentos e espaços viram letras simples e hífens).
 - [Implementada] O **fuso horário** padrão é `America/Sao_Paulo`. Só são aceitos fusos do Brasil.
 - [Implementada] O **telefone** é opcional, com até 20 caracteres.
+- [Implementada] Cada negócio configura as **regras da agenda**, usadas no cálculo dos horários livres (#5, ver seção 8): antecedência mínima, limite de dias à frente e intervalo entre os horários oferecidos.
 - [Implementada] Qualquer usuário do negócio pode **ver** as configurações. Só o **dono** pode **alterar**.
 - [A decidir] Mudar o slug quebra os links antigos da página pública. Vamos permitir livremente, avisar o dono ou manter um redirecionamento?
 
@@ -125,15 +126,21 @@ Esta é a regra mais importante de segurança do sistema.
 
 ## 8. Horários livres (#5)
 
-- [Planejada] Um horário está livre quando:
+- [Implementada] Um horário está livre quando:
     1. está dentro do horário de atendimento do profissional;
-    2. não cai em nenhum bloqueio;
-    3. não se sobrepõe a outro agendamento ativo;
-    4. cabe a duração inteira do serviço.
-- [Planejada] Horários no passado nunca aparecem como livres.
-- [A decidir] Qual a antecedência mínima para agendar (por exemplo, 2 horas antes)?
-- [A decidir] Até quantos dias no futuro o cliente pode agendar?
-- [A decidir] De quanto em quanto tempo os horários são oferecidos (a cada 15 min, 30 min, ou conforme a duração do serviço)?
+    2. não cai em nenhum bloqueio, nem do profissional nem do negócio inteiro;
+    3. não se sobrepõe a outro agendamento que ocupa o horário (todos menos os cancelados);
+    4. cabe a duração inteira do serviço antes do fim do intervalo de atendimento.
+- [Implementada] Encostar não é sobrepor: com um agendamento das 10:00 às 10:30, um serviço de 30 minutos pode começar às 09:30 ou às 10:30.
+- [Implementada] Horários no passado nunca aparecem como livres. O "agora" é o do fuso do negócio.
+- [Implementada] Só aparecem horários de profissionais e serviços **ativos**, e só se o profissional faz o serviço.
+- [Implementada] **Antecedência mínima**: configurável por negócio, padrão **2 horas**. Opções: sem antecedência, 30 minutos, 1, 2, 4 ou 12 horas, 1 ou 2 dias. Com 2 horas, quem entra às 10:00 vê horários a partir das 12:00.
+- [Implementada] **Limite no futuro**: configurável por negócio, de 1 a 365 dias, padrão **60 dias**. Conta a partir de hoje e inclui o último dia.
+- [Implementada] **Intervalo entre os horários oferecidos**: configurável por negócio, padrão **15 minutos**. Opções: 5, 10, 15, 20, 30 ou 60 minutos. A contagem começa no início de cada intervalo de atendimento: das 09:00, com 15 minutos, saem 09:00, 09:15, 09:30...
+- [Implementada] **Qualquer profissional**: junta os horários de todos os profissionais ativos que fazem o serviço e informa, em cada horário, quem está livre.
+- [Implementada] O cálculo sempre usa o negócio do serviço, mesmo que o visitante esteja logado no painel de outro negócio.
+
+> No código: `App\Services\HorariosLivres`, com os métodos `doProfissional()` e `deQualquerProfissional()`. As regras da agenda ficam nas colunas `antecedencia_minima_minutos`, `limite_dias_futuro` e `intervalo_horarios_minutos` da tabela `negocios`, e o dono altera em **Configurações do negócio**.
 
 ---
 
@@ -141,10 +148,11 @@ Esta é a regra mais importante de segurança do sistema.
 
 - [Planejada] O cliente agenda **sem criar conta**, informando **nome, e-mail e telefone**.
 - [Planejada] Ele escolhe: serviço → profissional → data → horário.
-- [Planejada] **Nunca pode haver dois agendamentos ativos sobrepostos para o mesmo profissional**, nem se dois clientes confirmarem ao mesmo tempo. A garantia fica no banco de dados, não só no código.
+- [Implementada] **Nunca pode haver dois agendamentos ativos sobrepostos para o mesmo profissional**, nem se dois clientes confirmarem ao mesmo tempo. A garantia fica no banco de dados (uma restrição de exclusão do PostgreSQL), não só no código. Agendamentos cancelados não contam (#5).
 - [Planejada] Depois de agendar, o cliente recebe por e-mail um **link de gerenciamento** com um token secreto para **cancelar ou reagendar**, sem precisar de login (#7).
-- [Planejada] Os horários são guardados em UTC e mostrados no fuso horário do negócio.
-- [A decidir] Quais são os status de um agendamento? Sugestão: `pendente`, `confirmado`, `cancelado`, `concluido`, `faltou`.
+- [Implementada] Os horários são guardados em UTC, com o fim exclusivo, e mostrados no fuso horário do negócio (#5).
+- [Implementada] A tabela de agendamentos foi criada na #5, só com profissional, serviço, início, fim e status. Os dados do cliente entram na #6.
+- [A decidir] Quais são os status de um agendamento? Por enquanto o código usa a sugestão `pendente`, `confirmado`, `cancelado`, `concluido` e `faltou`, em que **só `cancelado` libera o horário**. A decisão final fica para a #6.
 - [A decidir] Até quanto tempo antes o cliente pode cancelar ou reagendar pelo link?
 - [A decidir] O mesmo cliente (mesmo e-mail) vira um único registro de cliente no negócio?
 
@@ -167,6 +175,5 @@ Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
 | Issue | Decisão                                                                                 |
 | ----- | --------------------------------------------------------------------------------------- |
-| #5    | Antecedência mínima; limite no futuro; intervalo entre horários oferecidos              |
 | #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                   |
 | —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas |

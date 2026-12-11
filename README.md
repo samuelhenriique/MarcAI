@@ -82,7 +82,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Cadastro de serviços
     - [x] Cadastro de profissionais
     - [x] Horários de atendimento, folgas e bloqueios
-    - [ ] Cálculo de horários livres
+    - [x] Cálculo de horários livres
     - [ ] Tela de agendamento
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
