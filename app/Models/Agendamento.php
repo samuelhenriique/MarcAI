@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int $negocio_id
  * @property int $profissional_id
  * @property int $servico_id
+ * @property int $cliente_id
  * @property Carbon $inicio
  * @property Carbon $fim
  * @property StatusAgendamento $status
@@ -32,8 +33,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $atualizado_em
  * @property-read Profissional $profissional
  * @property-read Servico $servico
+ * @property-read Cliente $cliente
  */
-#[Fillable(['negocio_id', 'profissional_id', 'servico_id', 'inicio', 'fim', 'status'])]
+#[Fillable(['negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status'])]
 class Agendamento extends Model
 {
     /** @use HasFactory<AgendamentoFactory> */
@@ -78,6 +80,14 @@ class Agendamento extends Model
     public function servico(): BelongsTo
     {
         return $this->belongsTo(Servico::class);
+    }
+
+    /**
+     * @return BelongsTo<Cliente, $this>
+     */
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
     }
 
     /**

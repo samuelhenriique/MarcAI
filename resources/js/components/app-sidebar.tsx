@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     BookOpen,
+    CalendarDays,
     CalendarOff,
     FolderGit2,
     LayoutGrid,
@@ -21,6 +22,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as agenda } from '@/routes/agenda';
 import { index as bloqueios } from '@/routes/bloqueios';
 import { index as profissionais } from '@/routes/profissionais';
 import { index as servicos } from '@/routes/servicos';
@@ -31,6 +33,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Agenda',
+        href: agenda(),
+        icon: CalendarDays,
     },
     {
         title: 'Serviços',
