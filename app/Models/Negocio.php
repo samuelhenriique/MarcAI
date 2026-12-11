@@ -18,11 +18,18 @@ use Illuminate\Support\Str;
  * @property string $slug
  * @property string|null $telefone
  * @property string $fuso_horario
+ * @property int $antecedencia_minima_minutos
+ * @property int $limite_dias_futuro
+ * @property int $intervalo_horarios_minutos
  * @property array<string, mixed>|null $configuracoes
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  */
-#[Fillable(['nome', 'slug', 'telefone', 'fuso_horario', 'configuracoes'])]
+#[Fillable([
+    'nome', 'slug', 'telefone', 'fuso_horario',
+    'antecedencia_minima_minutos', 'limite_dias_futuro', 'intervalo_horarios_minutos',
+    'configuracoes',
+])]
 class Negocio extends Model
 {
     /** @use HasFactory<NegocioFactory> */
@@ -32,7 +39,27 @@ class Negocio extends Model
 
     public const UPDATED_AT = 'atualizado_em';
 
+    /** Opções de antecedência mínima para agendar, em minutos (de "sem antecedência" a 2 dias). */
+    public const ANTECEDENCIAS_MINIMAS = [0, 30, 60, 120, 240, 720, 1440, 2880];
+
+    /** Opções de intervalo entre os horários oferecidos, em minutos. */
+    public const INTERVALOS_DE_HORARIOS = [5, 10, 15, 20, 30, 60];
+
+    /** Limite máximo de dias à frente para agendar. */
+    public const LIMITE_DIAS_FUTURO_MAXIMO = 365;
+
     protected $table = 'negocios';
+
+    /**
+     * Os mesmos valores padrão do banco, para o model novo já sair com eles.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'antecedencia_minima_minutos' => 120,
+        'limite_dias_futuro' => 60,
+        'intervalo_horarios_minutos' => 15,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -42,6 +69,9 @@ class Negocio extends Model
     protected function casts(): array
     {
         return [
+            'antecedencia_minima_minutos' => 'integer',
+            'limite_dias_futuro' => 'integer',
+            'intervalo_horarios_minutos' => 'integer',
             'configuracoes' => 'array',
         ];
     }

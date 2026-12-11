@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\AtualizarNegocioRequest;
+use App\Models\Negocio;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,10 +24,16 @@ class NegocioController extends Controller
         Gate::authorize('view', $negocio);
 
         return Inertia::render('settings/negocio', [
-            'negocio' => $negocio->only(['nome', 'slug', 'telefone', 'fuso_horario']),
+            'negocio' => $negocio->only([
+                'nome', 'slug', 'telefone', 'fuso_horario',
+                'antecedencia_minima_minutos', 'limite_dias_futuro', 'intervalo_horarios_minutos',
+            ]),
             'podeEditar' => $request->user()->can('update', $negocio),
             'urlPublicaBase' => url('/b').'/',
             'fusosHorarios' => DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'),
+            'antecedenciasMinimas' => Negocio::ANTECEDENCIAS_MINIMAS,
+            'intervalosDeHorarios' => Negocio::INTERVALOS_DE_HORARIOS,
+            'limiteDiasFuturoMaximo' => Negocio::LIMITE_DIAS_FUTURO_MAXIMO,
         ]);
     }
 

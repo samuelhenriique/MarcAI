@@ -102,6 +102,14 @@ class Profissional extends Model
     }
 
     /**
+     * @return HasMany<Agendamento, $this>
+     */
+    public function agendamentos(): HasMany
+    {
+        return $this->hasMany(Agendamento::class);
+    }
+
+    /**
      * Só os profissionais ativos (os que aparecem para o cliente).
      *
      * @param  Builder<self>  $query

@@ -21,11 +21,41 @@ type Props = {
         slug: string;
         telefone: string | null;
         fuso_horario: string;
+        antecedencia_minima_minutos: number;
+        limite_dias_futuro: number;
+        intervalo_horarios_minutos: number;
     };
     podeEditar: boolean;
     urlPublicaBase: string;
     fusosHorarios: string[];
+    antecedenciasMinimas: number[];
+    intervalosDeHorarios: number[];
+    limiteDiasFuturoMaximo: number;
 };
+
+/**
+ * Minutos por extenso: 0 vira "Sem antecedência", 30 vira "30 minutos",
+ * 120 vira "2 horas" e 1440 vira "1 dia".
+ */
+function antecedenciaPorExtenso(minutos: number): string {
+    if (minutos === 0) {
+        return 'Sem antecedência';
+    }
+
+    if (minutos < 60) {
+        return `${minutos} minutos`;
+    }
+
+    if (minutos < 1440) {
+        const horas = minutos / 60;
+
+        return horas === 1 ? '1 hora' : `${horas} horas`;
+    }
+
+    const dias = minutos / 1440;
+
+    return dias === 1 ? '1 dia' : `${dias} dias`;
+}
 
 /**
  * Mesma normalização que o servidor faz ao salvar (Str::slug):
@@ -85,6 +115,9 @@ export default function ConfiguracoesNegocio({
     podeEditar,
     urlPublicaBase,
     fusosHorarios,
+    antecedenciasMinimas,
+    intervalosDeHorarios,
+    limiteDiasFuturoMaximo,
 }: Props) {
     return (
         <>
@@ -170,6 +203,105 @@ export default function ConfiguracoesNegocio({
                                     atendimento e da agenda.
                                 </p>
                                 <InputError message={errors.fuso_horario} />
+                            </div>
+
+                            <Heading
+                                variant="small"
+                                title="Agenda"
+                                description="Quando e de quanto em quanto tempo os clientes podem agendar"
+                            />
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="antecedencia_minima_minutos">
+                                    Antecedência mínima
+                                </Label>
+                                <Select
+                                    name="antecedencia_minima_minutos"
+                                    defaultValue={String(
+                                        negocio.antecedencia_minima_minutos,
+                                    )}
+                                    disabled={!podeEditar}
+                                >
+                                    <SelectTrigger id="antecedencia_minima_minutos">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {antecedenciasMinimas.map((minutos) => (
+                                            <SelectItem
+                                                key={minutos}
+                                                value={String(minutos)}
+                                            >
+                                                {antecedenciaPorExtenso(
+                                                    minutos,
+                                                )}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-sm text-muted-foreground">
+                                    Com 2 horas, um cliente que entra às 10:00
+                                    vê horários a partir das 12:00.
+                                </p>
+                                <InputError
+                                    message={errors.antecedencia_minima_minutos}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="limite_dias_futuro">
+                                    Agendar até quantos dias à frente
+                                </Label>
+                                <Input
+                                    id="limite_dias_futuro"
+                                    name="limite_dias_futuro"
+                                    type="number"
+                                    min={1}
+                                    max={limiteDiasFuturoMaximo}
+                                    defaultValue={negocio.limite_dias_futuro}
+                                    required
+                                    className="max-w-32"
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    De 1 a {limiteDiasFuturoMaximo} dias,
+                                    contando a partir de hoje.
+                                </p>
+                                <InputError
+                                    message={errors.limite_dias_futuro}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="intervalo_horarios_minutos">
+                                    Intervalo entre os horários oferecidos
+                                </Label>
+                                <Select
+                                    name="intervalo_horarios_minutos"
+                                    defaultValue={String(
+                                        negocio.intervalo_horarios_minutos,
+                                    )}
+                                    disabled={!podeEditar}
+                                >
+                                    <SelectTrigger id="intervalo_horarios_minutos">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {intervalosDeHorarios.map((minutos) => (
+                                            <SelectItem
+                                                key={minutos}
+                                                value={String(minutos)}
+                                            >
+                                                A cada {minutos} minutos
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-sm text-muted-foreground">
+                                    Com 15 minutos, o cliente vê 09:00, 09:15,
+                                    09:30...
+                                </p>
+                                <InputError
+                                    message={errors.intervalo_horarios_minutos}
+                                />
                             </div>
 
                             {podeEditar && (

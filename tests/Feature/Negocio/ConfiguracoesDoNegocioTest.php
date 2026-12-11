@@ -10,6 +10,9 @@ function dadosValidosDoNegocio(array $alteracoes = []): array
         'slug' => 'studio-bella',
         'telefone' => '(48) 99999-0000',
         'fuso_horario' => 'America/Sao_Paulo',
+        'antecedencia_minima_minutos' => 240,
+        'limite_dias_futuro' => 30,
+        'intervalo_horarios_minutos' => 20,
         ...$alteracoes,
     ];
 }
@@ -37,8 +40,44 @@ test('o dono atualiza os dados do negócio', function () {
     expect($dono->negocio->fresh())
         ->nome->toBe('Studio Bella')
         ->slug->toBe('studio-bella')
-        ->telefone->toBe('(48) 99999-0000');
+        ->telefone->toBe('(48) 99999-0000')
+        ->antecedencia_minima_minutos->toBe(240)
+        ->limite_dias_futuro->toBe(30)
+        ->intervalo_horarios_minutos->toBe(20);
 });
+
+test('negócio novo começa com as regras de agenda padrão', function () {
+    $dono = Usuario::factory()->create();
+
+    expect($dono->negocio->fresh())
+        ->antecedencia_minima_minutos->toBe(120)
+        ->limite_dias_futuro->toBe(60)
+        ->intervalo_horarios_minutos->toBe(15);
+
+    $this->actingAs($dono)
+        ->get(route('negocio.edit'))
+        ->assertInertia(fn ($page) => $page
+            ->where('negocio.antecedencia_minima_minutos', 120)
+            ->where('negocio.limite_dias_futuro', 60)
+            ->where('negocio.intervalo_horarios_minutos', 15)
+            ->where('antecedenciasMinimas', Negocio::ANTECEDENCIAS_MINIMAS)
+            ->where('intervalosDeHorarios', Negocio::INTERVALOS_DE_HORARIOS));
+});
+
+test('as regras de agenda só aceitam os valores permitidos', function (string $campo, mixed $valor) {
+    $dono = Usuario::factory()->create();
+
+    $this->actingAs($dono)
+        ->patch(route('negocio.update'), dadosValidosDoNegocio([$campo => $valor]))
+        ->assertSessionHasErrors($campo);
+})->with([
+    'antecedência fora da lista' => ['antecedencia_minima_minutos', 45],
+    'antecedência vazia' => ['antecedencia_minima_minutos', ''],
+    'limite zero' => ['limite_dias_futuro', 0],
+    'limite acima de um ano' => ['limite_dias_futuro', 366],
+    'limite com texto' => ['limite_dias_futuro', 'abc'],
+    'intervalo fora da lista' => ['intervalo_horarios_minutos', 7],
+]);
 
 test('o profissional vê os dados mas não pode alterar', function () {
     $dono = Usuario::factory()->create();
