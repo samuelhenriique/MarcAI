@@ -58,7 +58,7 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] **Um negócio nunca vê os dados de outro.** Toda consulta feita por um usuário logado é limitada ao negócio dele.
 - [Implementada] Ao criar um registro pelo painel, ele é ligado automaticamente ao negócio do usuário logado.
 - [Implementada] Sem usuário logado (filas, comandos agendados, webhooks), o filtro automático **não** é aplicado. Nesses casos o código precisa filtrar o negócio explicitamente.
-- [Planejada] Na **página pública** (`/b/{slug}`), os dados mostrados são sempre os do negócio do endereço, mesmo que o visitante esteja logado no painel de outro negócio (#6).
+- [Implementada] Na **página pública** (`/b/{slug}`), os dados mostrados são sempre os do negócio do endereço, mesmo que o visitante esteja logado no painel de outro negócio (#6).
 
 > No código: todo model que pertence a um negócio usa o trait `PertenceAoNegocio`.
 
@@ -72,7 +72,7 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] **Duração**: de 5 a 480 minutos (8 horas), sempre em **múltiplos de 5**.
 - [Implementada] **Preço**: obrigatório, nunca negativo, até R$ 999.999,99. **Zero significa gratuito** e aparece como "Gratuito". É guardado em **centavos** (número inteiro), para evitar erros de arredondamento. O dono digita em reais: `35`, `35,5` ou `35,50`.
 - [Implementada] **Serviço nunca é excluído, só desativado.** Pode ser reativado. Na lista do painel, os ativos aparecem primeiro.
-- [Planejada] Um serviço desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
+- [Implementada] Um serviço desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
 - [Implementada] **Cada profissional tem a sua lista de serviços** (decidido na #3, ver seção 6).
 
 > No código: a tabela se chama `servicos` (a issue diz `services`, mas o projeto usa nomes em português). As telas ficam em `/servicos`, `/servicos/novo` e `/servicos/{id}/editar`.
@@ -89,7 +89,7 @@ Esta é a regra mais importante de segurança do sistema.
     - Se o usuário excluir a conta, o profissional continua, sem acesso ao painel.
 - [Implementada] **Cada profissional tem a sua lista de serviços**, escolhida pelo dono entre os serviços do negócio. A lista pode ficar vazia, mas aí o profissional não pode ser agendado (o painel avisa).
 - [Implementada] **Profissional nunca é excluído, só desativado.** Pode ser reativado e mantém a lista de serviços. Na lista do painel, os ativos aparecem primeiro.
-- [Planejada] Um profissional desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
+- [Implementada] Um profissional desativado some da página pública e não aceita novos agendamentos, mas os agendamentos antigos continuam mostrando o nome dele (#6).
 - [Implementada] **Foto**: JPG, PNG ou WebP, até 2 MB. Ao trocar ou remover, a foto antiga é apagada.
 
 > No código: as tabelas se chamam `profissionais` e `profissional_servico` (a issue diz `professionals`). As telas ficam em `/profissionais`, `/profissionais/novo` e `/profissionais/{id}/editar`. As fotos ficam no disco `public` (rode `php artisan storage:link` uma vez).
@@ -146,15 +146,40 @@ Esta é a regra mais importante de segurança do sistema.
 
 ## 9. Agendamento (#6 e #7)
 
-- [Planejada] O cliente agenda **sem criar conta**, informando **nome, e-mail e telefone**.
-- [Planejada] Ele escolhe: serviço → profissional → data → horário.
-- [Implementada] **Nunca pode haver dois agendamentos ativos sobrepostos para o mesmo profissional**, nem se dois clientes confirmarem ao mesmo tempo. A garantia fica no banco de dados (uma restrição de exclusão do PostgreSQL), não só no código. Agendamentos cancelados não contam (#5).
+**Página pública** (`/b/{slug}`)
+
+- [Implementada] O cliente agenda **sem criar conta**, informando **nome, e-mail e telefone**.
+- [Implementada] Ele escolhe, nesta ordem: serviço → profissional (ou **qualquer profissional**) → dia → horário → dados.
+- [Implementada] Só aparecem serviços ativos que pelo menos um profissional ativo faz, e só os profissionais ativos que fazem o serviço escolhido.
+- [Implementada] Os dias vão de hoje até o limite de dias do negócio. Os horários são os livres (seção 8).
+- [Implementada] Com "qualquer profissional", o agendamento fica com o primeiro profissional livre no horário (pela ordem de cadastro).
+- [Implementada] Depois de agendar, o cliente vê uma **tela de confirmação**. Ela só aparece logo após o agendamento (o agendamento vem da sessão, nunca de um número na URL), para ninguém ver o agendamento de outra pessoa.
+- [Implementada] O envio do formulário é limitado a 10 pedidos por minuto por visitante.
+
+**Agendamento**
+
+- [Implementada] O agendamento feito pela página pública já nasce **confirmado**.
+- [Implementada] **Status**: `pendente`, `confirmado`, `cancelado`, `concluido` e `faltou`. **Só `cancelado` libera o horário.**
+- [Implementada] **Nunca pode haver dois agendamentos ativos sobrepostos para o mesmo profissional**, nem se dois clientes confirmarem ao mesmo tempo. São três proteções:
+    1. o pedido trava a agenda do profissional (ou dos profissionais, em "qualquer profissional") até terminar;
+    2. com a agenda travada, os horários livres são calculados de novo e o horário escolhido precisa continuar livre;
+    3. no banco, uma restrição de exclusão do PostgreSQL recusa a sobreposição, se algo escapar.
+- [Implementada] Horário que não é oferecido (fora do expediente, no passado, fora do intervalo do negócio, já ocupado) é recusado com a mensagem "Esse horário não está mais disponível. Escolha outro."
+- [Implementada] Os horários são guardados em UTC, com o fim exclusivo, e mostrados no fuso horário do negócio.
 - [Planejada] Depois de agendar, o cliente recebe por e-mail um **link de gerenciamento** com um token secreto para **cancelar ou reagendar**, sem precisar de login (#7).
-- [Implementada] Os horários são guardados em UTC, com o fim exclusivo, e mostrados no fuso horário do negócio (#5).
-- [Implementada] A tabela de agendamentos foi criada na #5, só com profissional, serviço, início, fim e status. Os dados do cliente entram na #6.
-- [A decidir] Quais são os status de um agendamento? Por enquanto o código usa a sugestão `pendente`, `confirmado`, `cancelado`, `concluido` e `faltou`, em que **só `cancelado` libera o horário**. A decisão final fica para a #6.
 - [A decidir] Até quanto tempo antes o cliente pode cancelar ou reagendar pelo link?
-- [A decidir] O mesmo cliente (mesmo e-mail) vira um único registro de cliente no negócio?
+
+**Clientes**
+
+- [Implementada] Cada negócio tem os seus clientes. O mesmo e-mail em dois negócios são dois clientes diferentes.
+- [Implementada] Dentro do negócio, o cliente é **reaproveitado pelo e-mail** (sem diferença entre maiúsculas e minúsculas). Se ele voltar com outro nome ou telefone, o cadastro fica com os **dados mais recentes**.
+
+**Agenda do painel**
+
+- [Implementada] A agenda mostra os agendamentos de um **dia** ou de uma **semana** (segunda a domingo), com o status de cada um, inclusive os cancelados.
+- [Implementada] O **dono** vê a agenda de todos e pode filtrar por profissional. O **profissional do painel** vê só a própria agenda (se não estiver ligado a um cadastro de profissional, não vê nenhum agendamento).
+
+> No código: tabelas `clientes` e `agendamentos` (a issue diz `customers` e `appointments`). O agendamento é feito por `App\Services\AgendarHorario`. A página pública fica em `PaginaDeAgendamentoController` e a agenda do painel em `/agenda` (`AgendaController`).
 
 ---
 
@@ -175,5 +200,5 @@ Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
 | Issue | Decisão                                                                                 |
 | ----- | --------------------------------------------------------------------------------------- |
-| #6/#7 | Status do agendamento; prazo para cancelar; cadastro único de cliente                   |
+| #7    | Prazo para cancelar ou reagendar pelo link                                              |
 | —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas |

@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\StatusAgendamento;
 use App\Models\Agendamento;
+use App\Models\Cliente;
 use App\Models\Profissional;
 use App\Models\Servico;
 use Carbon\CarbonImmutable;
@@ -22,12 +23,13 @@ class AgendamentoFactory extends Factory
      */
     public function definition(): array
     {
-        $inicio = now()->addDay()->setTime(10, 0);
+        $inicio = CarbonImmutable::now()->addDay()->setTime(10, 0);
 
         return [
             'profissional_id' => Profissional::factory(),
             'negocio_id' => fn (array $attributes) => Profissional::withoutGlobalScopes()->findOrFail((int) $attributes['profissional_id'])->negocio_id,
             'servico_id' => fn (array $attributes) => Servico::factory()->state(['negocio_id' => $attributes['negocio_id']]),
+            'cliente_id' => fn (array $attributes) => Cliente::factory()->state(['negocio_id' => $attributes['negocio_id']]),
             'inicio' => $inicio,
             'fim' => $inicio->addMinutes(30),
             'status' => StatusAgendamento::Pendente,

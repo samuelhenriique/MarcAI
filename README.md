@@ -83,7 +83,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Cadastro de profissionais
     - [x] Horários de atendimento, folgas e bloqueios
     - [x] Cálculo de horários livres
-    - [ ] Tela de agendamento
+    - [x] Página pública de agendamento e agenda do painel
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento

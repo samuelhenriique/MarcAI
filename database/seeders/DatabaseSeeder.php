@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\StatusAgendamento;
+use App\Models\Agendamento;
 use App\Models\Bloqueio;
+use App\Models\Cliente;
 use App\Models\HorarioAtendimento;
 use App\Models\Negocio;
 use App\Models\Profissional;
@@ -89,6 +92,27 @@ class DatabaseSeeder extends Seeder
             'fim' => $folga->addHours(3)->utc(),
             'motivo' => 'Consulta médica',
         ]);
+
+        // Alguns agendamentos no próximo dia útil, para a agenda do painel não começar vazia
+        $diaUtil = now($fuso)->addDay()->startOfDay();
+
+        while ($diaUtil->isWeekend()) {
+            $diaUtil = $diaUtil->addDay();
+        }
+
+        foreach ([
+            [$profissionalDono, 'Corte masculino', '09:00', 'Maria Souza', StatusAgendamento::Confirmado],
+            [$profissionalDono, 'Corte e barba', '14:00', 'João Lima', StatusAgendamento::Confirmado],
+            [$carlos, 'Barba', '10:00', 'Pedro Alves', StatusAgendamento::Confirmado],
+            [$carlos, 'Barba', '11:00', 'Lucas Rocha', StatusAgendamento::Cancelado],
+        ] as [$profissional, $servico, $hora, $cliente, $status]) {
+            Agendamento::factory()
+                ->de($profissional, $servicos[$servico], $diaUtil->setTimeFromTimeString($hora)->utc())
+                ->create([
+                    'cliente_id' => Cliente::factory()->doNegocio($negocio)->create(['nome' => $cliente])->id,
+                    'status' => $status,
+                ]);
+        }
     }
 
     /**

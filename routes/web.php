@@ -1,15 +1,29 @@
 <?php
 
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\BloqueioController;
 use App\Http\Controllers\HorarioAtendimentoController;
+use App\Http\Controllers\PaginaDeAgendamentoController;
 use App\Http\Controllers\ProfissionalController;
 use App\Http\Controllers\ServicoController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+// Página pública do negócio: o cliente agenda sem conta
+Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
+    Route::get('/', [PaginaDeAgendamentoController::class, 'show'])->name('show');
+    Route::post('agendamentos', [PaginaDeAgendamentoController::class, 'agendar'])
+        ->middleware('throttle:10,1')
+        ->name('agendar');
+    Route::get('agendado', [PaginaDeAgendamentoController::class, 'confirmacao'])->name('confirmacao');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    // Agenda do dia ou da semana. O profissional vê só a dele.
+    Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
 
     // Serviço não tem exclusão, só desativação (ver docs/regras-de-negocio.md)
     Route::resource('servicos', ServicoController::class)
