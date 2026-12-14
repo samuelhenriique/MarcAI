@@ -221,11 +221,37 @@ Esta é a regra mais importante de segurança do sistema.
 
 ---
 
-## 11. Etapas futuras (resumo)
+## 11. Google Calendar (#18)
+
+**Conexão**
+
+- [Implementada] O Google serve **só para a agenda**: o login no painel continua com e-mail e senha.
+- [Implementada] Cada **usuário do painel** conecta a **própria** conta Google em Configurações → Google Calendar. Os agendamentos que vão para lá são os do **profissional ligado a esse usuário**, na agenda principal da conta.
+- [Implementada] O MarcAI pede só o acesso aos eventos do Calendar (e o e-mail da conta, para mostrar qual está conectada), com acesso **offline**, para funcionar mesmo com o usuário fora do painel. Os tokens ficam **criptografados** no banco.
+- [Implementada] Ao conectar, os agendamentos futuros ativos do profissional vão para o Google.
+- [Implementada] Ao **desconectar**, o acesso é revogado no Google. Os eventos já criados continuam lá; os próximos agendamentos não vão mais.
+- [Implementada] Se o usuário tirar o acesso pelo Google, a conexão é apagada na próxima tentativa e ele precisa conectar de novo.
+
+**Eventos (MarcAI → Google)**
+
+- [Implementada] Agendar **cria** o evento; remarcar **atualiza** o mesmo evento; cancelar **apaga**. Remarcar para um profissional de outra conta (ou sem conta) apaga o evento da conta antiga.
+- [Implementada] O evento tem o serviço e o nome do cliente no título, e o telefone, o e-mail e o link da agenda do painel na descrição.
+- [Implementada] Tudo vai **pela fila**, depois que a mudança é gravada. Se o Google estiver fora do ar, o envio é tentado de novo (3 tentativas). Se o usuário apagou o evento no Google, ele é criado de novo na próxima mudança.
+
+**Horários ocupados (Google → MarcAI)**
+
+- [Implementada] O que estiver **ocupado** no Google Calendar do profissional conta como ocupado no cálculo dos horários livres (seção 8), na página pública e ao agendar ou remarcar.
+- [Implementada] Não contam: eventos marcados como **disponível**, eventos cancelados e os eventos que o próprio MarcAI criou (esses já são agendamentos). Eventos de **dia inteiro** ocupam o dia todo.
+- [Implementada] A consulta ao Google fica **2 minutos em cache** por profissional e dia. Se o Google falhar, a página pública continua funcionando só com a agenda do MarcAI.
+
+> No código: tabela `contas_google`, `App\Services\Google` (`GoogleCalendar` e `OcupadosNoGoogle`), o job `SincronizarEventoGoogle` e `Settings\GoogleCalendarController`.
+
+---
+
+## 12. Etapas futuras (resumo)
 
 Estas regras serão detalhadas quando cada etapa começar.
 
-- **Google Calendar (etapa 3)**: os agendamentos aparecem na agenda do profissional que conectar a conta Google.
 - **Pagamento (etapa 4)**: o negócio pode cobrar um sinal pelo Mercado Pago. O status do agendamento muda quando o webhook confirma o pagamento.
 - **Assistente de IA (etapa 5)**: o cliente agenda conversando. A IA **nunca cria, cancela ou reagenda sem confirmação explícita do cliente**.
 

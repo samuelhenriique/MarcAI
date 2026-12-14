@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Settings\NegocioController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -16,6 +17,12 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/negocio', [NegocioController::class, 'edit'])->name('negocio.edit');
     Route::patch('settings/negocio', [NegocioController::class, 'update'])->name('negocio.update');
+
+    // Google Calendar do usuário: conectar, retorno do Google e desconectar
+    Route::get('settings/google-calendar', [GoogleCalendarController::class, 'edit'])->name('google-calendar.edit');
+    Route::post('settings/google-calendar', [GoogleCalendarController::class, 'conectar'])->name('google-calendar.conectar');
+    Route::get('settings/google-calendar/retorno', [GoogleCalendarController::class, 'retorno'])->name('google-calendar.retorno');
+    Route::delete('settings/google-calendar', [GoogleCalendarController::class, 'desconectar'])->name('google-calendar.desconectar');
 
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 

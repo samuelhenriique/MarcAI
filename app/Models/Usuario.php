@@ -31,6 +31,7 @@ use Laravel\Passkeys\Passkeys;
  * @property PapelUsuario $papel
  * @property-read Negocio $negocio
  * @property-read Profissional|null $profissional
+ * @property-read ContaGoogle|null $contaGoogle
  * @property string $nome
  * @property string $email
  * @property Carbon|null $email_verificado_em
@@ -92,6 +93,16 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function profissional(): HasOne
     {
         return $this->hasOne(Profissional::class);
+    }
+
+    /**
+     * A conta Google que este usuário conectou para o Google Calendar.
+     *
+     * @return HasOne<ContaGoogle, $this>
+     */
+    public function contaGoogle(): HasOne
+    {
+        return $this->hasOne(ContaGoogle::class);
     }
 
     /**

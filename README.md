@@ -85,8 +85,8 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Cálculo de horários livres
     - [x] Página pública de agendamento e agenda do painel
     - [x] Link por e-mail para o cliente cancelar ou remarcar
-- [ ] **2. Telegram** (em andamento): bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
-- [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
+- [x] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
+- [ ] **3. Google Calendar** (em andamento): cada profissional conecta a própria agenda; os agendamentos viram eventos e os ocupados do Google bloqueiam horários
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
 - [ ] **5. Assistente de IA**: chat com tool calling (consultar horários, criar, cancelar e reagendar) e confirmação antes de qualquer ação
 - [ ] **6. Publicação**: testes automatizados no GitHub Actions, deploy e uma versão de demonstração
@@ -143,3 +143,14 @@ Os lembretes vão por um bot do Telegram. Para testar localmente:
 Os lembretes saem pelo agendador (`php artisan schedule:work`, já incluso no `composer run dev`). Para mandar na hora, sem esperar os 5 minutos, rode `php artisan lembretes:enviar`.
 
 Em produção, com https, defina também `TELEGRAM_WEBHOOK_SECRET` (16 a 256 letras, números, `_` ou `-`) e rode `php artisan telegram:webhook` uma vez.
+
+### Google Calendar
+
+Cada usuário do painel conecta a própria agenda em **Configurações → Google Calendar**. Para isso funcionar, crie uma credencial OAuth no Google Cloud:
+
+1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto e ative a **Google Calendar API**.
+2. Em **Google Auth Platform**, configure a tela de consentimento (tipo **Externo**) e adicione o seu e-mail como **usuário de teste**.
+3. Em **Clientes**, crie um **ID do cliente OAuth** do tipo **Aplicativo da Web**, com o URI de redirecionamento `http://localhost:8000/settings/google-calendar/retorno` (troque pelo seu `APP_URL`, se for outro).
+4. No `.env`, preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
+
+Os eventos vão pela fila (o `composer run dev` já roda o worker). Enquanto o app estiver em modo de teste no Google, só os usuários de teste conseguem conectar.

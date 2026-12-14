@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editGoogleCalendar } from '@/routes/google-calendar';
 import { edit as editNegocio } from '@/routes/negocio';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -25,6 +26,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Segurança',
         href: editSecurity(),
+        icon: null,
+    },
+    {
+        title: 'Google Calendar',
+        href: editGoogleCalendar(),
         icon: null,
     },
     {
