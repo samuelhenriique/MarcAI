@@ -1,5 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import { CalendarDays, CheckCircle2, Clock, UserRound } from 'lucide-react';
+import {
+    LembretesTelegram,
+    type Telegram,
+} from '@/components/publico/lembretes-telegram';
 import { Button } from '@/components/ui/button';
 import {
     formatarDiaLongo,
@@ -20,12 +24,14 @@ type Props = {
         cliente: string;
     };
     linkDeGerenciamento: string;
+    telegram: Telegram;
 };
 
 export default function Confirmacao({
     negocio,
     agendamento,
     linkDeGerenciamento,
+    telegram,
 }: Props) {
     return (
         <>
@@ -79,6 +85,10 @@ export default function Confirmacao({
                             Ver ou alterar agendamento
                         </a>
                     </Button>
+
+                    <div className="mt-2">
+                        <LembretesTelegram telegram={telegram} />
+                    </div>
 
                     <Button asChild variant="outline" className="mt-2 w-full">
                         <Link href={show(negocio.slug)}>

@@ -12,6 +12,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\AgendarHorario;
 use App\Services\HorariosLivres;
+use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,7 +98,7 @@ class PaginaDeAgendamentoController extends Controller
      * Resumo do agendamento que acabou de ser feito. Só aparece logo depois de agendar
      * (o id vem da sessão, nunca da URL), para ninguém ver o agendamento de outra pessoa.
      */
-    public function confirmacao(Request $request, Negocio $negocio): Response|RedirectResponse
+    public function confirmacao(Request $request, Negocio $negocio, Telegram $telegram): Response|RedirectResponse
     {
         $agendamentoId = $request->session()->get(self::SESSAO_AGENDAMENTO);
 
@@ -134,6 +135,10 @@ class PaginaDeAgendamentoController extends Controller
             ],
             // O mesmo link do e-mail. Só aparece aqui, logo depois de agendar.
             'linkDeGerenciamento' => route('gerenciar.show', $agendamento->token),
+            'telegram' => [
+                'link' => $telegram->linkParaVincular($agendamento->token),
+                'ativo' => $agendamento->cliente->temTelegram(),
+            ],
         ]);
     }
 }

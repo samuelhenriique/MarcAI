@@ -192,11 +192,39 @@ Esta é a regra mais importante de segurança do sistema.
 
 ---
 
-## 10. Etapas futuras (resumo)
+## 10. Telegram (#16)
+
+**Bot**
+
+- [Implementada] Um **bot só do MarcAI** para todos os negócios. As mensagens sempre dizem o nome do negócio.
+- [Implementada] O bot só conversa em chat privado e só responde a `/start` e aos botões dos lembretes.
+
+**Vínculo**
+
+- [Implementada] O botão **Receber lembretes no Telegram** aparece na tela de confirmação, na página do link e no e-mail de confirmação (até o cliente ligar). Ele abre o bot com o token do agendamento; ao tocar em **Iniciar**, o chat fica ligado ao **cliente** naquele negócio, e vale para os próximos agendamentos dele.
+- [Implementada] Se o cliente bloquear o bot, ele é desligado na próxima tentativa de lembrete.
+
+**Lembretes**
+
+- [Implementada] **24 horas antes**, com os botões **Confirmar presença** e **Cancelar**, e **2 horas antes**, só o aviso. Só para agendamentos `pendente` ou `confirmado` de clientes com Telegram.
+- [Implementada] Cada lembrete sai **uma vez só**: o comando `lembretes:enviar` roda a cada 5 minutos pelo agendador, marca o lembrete como enviado e coloca o envio na fila.
+- [Implementada] Quem marca em cima da hora não recebe os lembretes cuja hora já passou (marcando para daqui a 3 horas, não vem o de 24 horas). Ao **remarcar**, os lembretes e a presença confirmada voltam a valer para o horário novo.
+
+**Ações pelo bot**
+
+- [Implementada] **Confirmar presença** marca o agendamento, e a agenda do painel mostra "Presença confirmada".
+- [Implementada] **Cancelar** pede confirmação ("Sim, cancelar" ou "Não, voltar"). Cancelado, o horário fica livre e o cliente também recebe o e-mail de cancelamento.
+- [Implementada] As ações pelo bot seguem o mesmo **prazo** do link do e-mail. Depois dele, o bot mostra o telefone do negócio.
+- [Implementada] Um botão só funciona no chat do próprio cliente do agendamento.
+
+> No código: `App\Services\Telegram` (API, mensagens e o tratamento do que chega), `TelegramWebhookController`, o job `EnviarLembrete` e os comandos `lembretes:enviar`, `telegram:ouvir` e `telegram:webhook`.
+
+---
+
+## 11. Etapas futuras (resumo)
 
 Estas regras serão detalhadas quando cada etapa começar.
 
-- **Telegram (etapa 2)**: o cliente vincula o Telegram e recebe lembretes automáticos. Pode confirmar ou cancelar pelo bot.
 - **Google Calendar (etapa 3)**: os agendamentos aparecem na agenda do profissional que conectar a conta Google.
 - **Pagamento (etapa 4)**: o negócio pode cobrar um sinal pelo Mercado Pago. O status do agendamento muda quando o webhook confirma o pagamento.
 - **Assistente de IA (etapa 5)**: o cliente agenda conversando. A IA **nunca cria, cancela ou reagenda sem confirmação explícita do cliente**.

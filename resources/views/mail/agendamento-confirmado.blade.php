@@ -16,6 +16,10 @@ Ver ou alterar agendamento
 </x-mail::button>
 
 Guarde este e-mail: o link é só seu.
+@if ($linkTelegram)
+
+Quer receber um lembrete antes do horário? [Ative os lembretes no Telegram]({{ $linkTelegram }}): é só tocar em Iniciar.
+@endif
 @if ($negocio->telefone)
 
 Dúvidas? Fale com {{ $negocio->nome }} pelo telefone {{ $negocio->telefone }}.

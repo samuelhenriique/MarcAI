@@ -7,6 +7,7 @@ use App\Http\Controllers\HorarioAtendimentoController;
 use App\Http\Controllers\PaginaDeAgendamentoController;
 use App\Http\Controllers\ProfissionalController;
 use App\Http\Controllers\ServicoController;
+use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -19,6 +20,11 @@ Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
         ->name('agendar');
     Route::get('agendado', [PaginaDeAgendamentoController::class, 'confirmacao'])->name('confirmacao');
 });
+
+// Mensagens do bot do Telegram (quando o webhook está ativo)
+Route::post('telegram/webhook', TelegramWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('telegram.webhook');
 
 // Link do e-mail do cliente: ver, cancelar e remarcar sem login
 Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {

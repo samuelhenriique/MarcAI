@@ -1,5 +1,10 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import {
+    CheckCheck,
+    ChevronLeft,
+    ChevronRight,
+    ExternalLink,
+} from 'lucide-react';
 import AgendaController from '@/actions/App/Http/Controllers/AgendaController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -38,6 +43,8 @@ type Agendamento = {
     servico: string;
     profissional: string;
     cliente: { nome: string; email: string; telefone: string };
+    /** O cliente confirmou pelo lembrete do Telegram */
+    presenca_confirmada: boolean;
     /** Só o dono, e só antes do horário */
     pode_cancelar: boolean;
 };
@@ -324,6 +331,13 @@ function ListaDoDia({
                             {mostrarProfissional &&
                                 ` · ${agendamento.profissional}`}
                         </p>
+                        {agendamento.presenca_confirmada &&
+                            agendamento.status !== 'cancelado' && (
+                                <p className="mt-0.5 flex items-center gap-1 text-xs text-green-700 dark:text-green-500">
+                                    <CheckCheck className="size-3.5" />
+                                    Presença confirmada
+                                </p>
+                            )}
                         {!compacta && (
                             <p className="mt-0.5 text-sm break-all text-muted-foreground">
                                 {agendamento.cliente.telefone} ·{' '}

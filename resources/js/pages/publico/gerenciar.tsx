@@ -9,6 +9,10 @@ import {
 } from 'lucide-react';
 import GerenciarAgendamentoController from '@/actions/App/Http/Controllers/GerenciarAgendamentoController';
 import InputError from '@/components/input-error';
+import {
+    LembretesTelegram,
+    type Telegram,
+} from '@/components/publico/lembretes-telegram';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,6 +50,7 @@ type Props = {
     /** "até 24 horas antes do horário" */
     prazo: string;
     aviso: 'cancelado' | 'remarcado' | null;
+    telegram: Telegram;
 };
 
 /**
@@ -58,6 +63,7 @@ export default function Gerenciar({
     podeAlterar,
     prazo,
     aviso,
+    telegram,
 }: Props) {
     const cancelado = agendamento.status === 'cancelado';
 
@@ -155,6 +161,12 @@ export default function Gerenciar({
                                 !cancelado &&
                                 ` Para mudar algo, fale com ${negocio.nome} pelo telefone ${negocio.telefone}.`}
                         </p>
+                    )}
+
+                    {!cancelado && (
+                        <div className="mt-4">
+                            <LembretesTelegram telegram={telegram} />
+                        </div>
                     )}
 
                     {cancelado && (

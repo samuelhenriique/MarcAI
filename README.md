@@ -85,7 +85,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Cálculo de horários livres
     - [x] Página pública de agendamento e agenda do painel
     - [x] Link por e-mail para o cliente cancelar ou remarcar
-- [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
+- [ ] **2. Telegram** (em andamento): bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
 - [ ] **5. Assistente de IA**: chat com tool calling (consultar horários, criar, cancelar e reagendar) e confirmação antes de qualquer ação
@@ -122,7 +122,7 @@ No `.env`, preencha `DB_USERNAME` e `DB_PASSWORD` do PostgreSQL. Depois:
 ```bash
 php artisan migrate        # cria o banco "marcai" se ele ainda não existir
 php artisan storage:link   # para as fotos dos profissionais
-composer run dev           # servidor, fila e Vite juntos
+composer run dev           # servidor, fila, agendador e Vite juntos
 ```
 
 A aplicação abre em http://localhost:8000.
@@ -130,3 +130,16 @@ A aplicação abre em http://localhost:8000.
 Os e-mails para os clientes vão pela fila (o `composer run dev` já roda o worker). Com `MAIL_MAILER=log`, o padrão, eles são gravados em `storage/logs/laravel.log` em vez de enviados. Para vê-los formatados, use o Mailpit: `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1` e `MAIL_PORT=1025`, e abra http://localhost:8025.
 
 Para rodar os testes: `php artisan test`.
+
+### Telegram
+
+Os lembretes vão por um bot do Telegram. Para testar localmente:
+
+1. No Telegram, fale com o [@BotFather](https://t.me/BotFather), mande `/newbot` e siga os passos. Ele devolve o **token** e o **nome de usuário** do bot.
+2. No `.env`, preencha `TELEGRAM_BOT_TOKEN` e `TELEGRAM_BOT_USERNAME` (sem o `@`).
+3. Num terminal à parte, rode `php artisan telegram:ouvir`. Localmente o Telegram não alcança o webhook, então esse comando busca as mensagens do bot.
+4. Faça um agendamento, toque em **Receber lembretes no Telegram** e depois em **Iniciar** no bot.
+
+Os lembretes saem pelo agendador (`php artisan schedule:work`, já incluso no `composer run dev`). Para mandar na hora, sem esperar os 5 minutos, rode `php artisan lembretes:enviar`.
+
+Em produção, com https, defina também `TELEGRAM_WEBHOOK_SECRET` (16 a 256 letras, números, `_` ou `-`) e rode `php artisan telegram:webhook` uma vez.

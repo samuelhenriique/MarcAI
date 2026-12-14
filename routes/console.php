@@ -2,7 +2,11 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Lembretes do Telegram, 24 e 2 horas antes de cada agendamento
+Schedule::command('lembretes:enviar')->everyFiveMinutes()->withoutOverlapping();

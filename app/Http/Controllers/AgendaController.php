@@ -60,6 +60,7 @@ class AgendaController extends Controller
                     'servico' => $agendamento->servico->nome,
                     'profissional' => $agendamento->profissional->nome,
                     'cliente' => $agendamento->cliente->only(['nome', 'email', 'telefone']),
+                    'presenca_confirmada' => $agendamento->presenca_confirmada_em !== null,
                     'pode_cancelar' => $usuario->ehDono() && $this->podeCancelar($agendamento),
                 ];
             });

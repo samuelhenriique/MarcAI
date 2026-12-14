@@ -24,10 +24,12 @@ use Illuminate\Support\Str;
  * @property string $nome
  * @property string $email
  * @property string $telefone
+ * @property string|null $telegram_chat_id
+ * @property Carbon|null $telegram_vinculado_em
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  */
-#[Fillable(['negocio_id', 'nome', 'email', 'telefone'])]
+#[Fillable(['negocio_id', 'nome', 'email', 'telefone', 'telegram_chat_id', 'telegram_vinculado_em'])]
 class Cliente extends Model
 {
     /** @use HasFactory<ClienteFactory> */
@@ -38,6 +40,26 @@ class Cliente extends Model
     public const UPDATED_AT = 'atualizado_em';
 
     protected $table = 'clientes';
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = ['telegram_chat_id'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'telegram_vinculado_em' => 'datetime',
+        ];
+    }
+
+    public function temTelegram(): bool
+    {
+        return $this->telegram_chat_id !== null;
+    }
 
     /**
      * @return HasMany<Agendamento, $this>
