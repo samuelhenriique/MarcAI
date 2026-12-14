@@ -32,9 +32,10 @@ final class HorariosLivres
      * Horários de início livres com um profissional.
      *
      * @param  string  $data  dia no fuso do negócio, como "2026-12-14"
+     * @param  int|null  $ignorarAgendamento  agendamento que não conta como ocupado (o que o cliente está remarcando)
      * @return list<CarbonImmutable> no fuso do negócio, em ordem
      */
-    public function doProfissional(Profissional $profissional, Servico $servico, string $data): array
+    public function doProfissional(Profissional $profissional, Servico $servico, string $data, ?int $ignorarAgendamento = null): array
     {
         $negocio = $this->negocioDo($servico);
         $dia = $this->diaNoFusoDo($negocio, $data);
@@ -43,16 +44,17 @@ final class HorariosLivres
             return [];
         }
 
-        return $this->calcular($negocio, $profissional, $servico, $dia);
+        return $this->calcular($negocio, $profissional, $servico, $dia, $ignorarAgendamento);
     }
 
     /**
      * Opção "qualquer profissional": junta os horários de todos os que fazem o serviço.
      *
      * @param  string  $data  dia no fuso do negócio, como "2026-12-14"
+     * @param  int|null  $ignorarAgendamento  agendamento que não conta como ocupado (o que o cliente está remarcando)
      * @return list<HorarioLivre> em ordem, cada um com os profissionais livres nele
      */
-    public function deQualquerProfissional(Servico $servico, string $data): array
+    public function deQualquerProfissional(Servico $servico, string $data, ?int $ignorarAgendamento = null): array
     {
         $negocio = $this->negocioDo($servico);
         $dia = $this->diaNoFusoDo($negocio, $data);
@@ -72,7 +74,7 @@ final class HorariosLivres
         $porHorario = [];
 
         foreach ($profissionais as $profissional) {
-            foreach ($this->calcular($negocio, $profissional, $servico, $dia) as $inicio) {
+            foreach ($this->calcular($negocio, $profissional, $servico, $dia, $ignorarAgendamento) as $inicio) {
                 $chave = $inicio->getTimestamp();
                 $porHorario[$chave] ??= ['inicio' => $inicio, 'profissionais' => []];
                 $porHorario[$chave]['profissionais'][] = $profissional->id;
@@ -90,7 +92,7 @@ final class HorariosLivres
     /**
      * @return list<CarbonImmutable>
      */
-    private function calcular(Negocio $negocio, Profissional $profissional, Servico $servico, CarbonImmutable $dia): array
+    private function calcular(Negocio $negocio, Profissional $profissional, Servico $servico, CarbonImmutable $dia, ?int $ignorarAgendamento): array
     {
         $agora = CarbonImmutable::now($negocio->fuso_horario);
         $hoje = $agora->startOfDay();
@@ -109,7 +111,7 @@ final class HorariosLivres
             return [];
         }
 
-        $ocupados = $this->periodosOcupados($negocio, $profissional, $dia, $dia->addDay());
+        $ocupados = $this->periodosOcupados($negocio, $profissional, $dia, $dia->addDay(), $ignorarAgendamento);
         $maisCedo = $agora->addMinutes($negocio->antecedencia_minima_minutos);
         $duracao = $servico->duracao_minutos;
         $passo = $negocio->intervalo_horarios_minutos;
@@ -138,7 +140,7 @@ final class HorariosLivres
      *
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */
-    private function periodosOcupados(Negocio $negocio, Profissional $profissional, CarbonImmutable $inicioDoDia, CarbonImmutable $fimDoDia): array
+    private function periodosOcupados(Negocio $negocio, Profissional $profissional, CarbonImmutable $inicioDoDia, CarbonImmutable $fimDoDia, ?int $ignorarAgendamento): array
     {
         // As datas do banco ficam em UTC; a consulta precisa receber UTC também.
         $de = $inicioDoDia->utc();
@@ -154,6 +156,7 @@ final class HorariosLivres
         $agendamentos = Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
             ->where('profissional_id', $profissional->id)
             ->queOcupamHorario()
+            ->when($ignorarAgendamento, fn ($query) => $query->whereKeyNot($ignorarAgendamento))
             ->where('inicio', '<', $ate)
             ->where('fim', '>', $de)
             ->get(['inicio', 'fim']);

@@ -10,6 +10,7 @@ use App\Models\Servico;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Agendamento>
@@ -33,6 +34,7 @@ class AgendamentoFactory extends Factory
             'inicio' => $inicio,
             'fim' => $inicio->addMinutes(30),
             'status' => StatusAgendamento::Pendente,
+            'token' => Str::random(48),
         ];
     }
 

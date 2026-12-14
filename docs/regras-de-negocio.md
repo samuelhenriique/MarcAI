@@ -166,8 +166,16 @@ Esta é a regra mais importante de segurança do sistema.
     3. no banco, uma restrição de exclusão do PostgreSQL recusa a sobreposição, se algo escapar.
 - [Implementada] Horário que não é oferecido (fora do expediente, no passado, fora do intervalo do negócio, já ocupado) é recusado com a mensagem "Esse horário não está mais disponível. Escolha outro."
 - [Implementada] Os horários são guardados em UTC, com o fim exclusivo, e mostrados no fuso horário do negócio.
-- [Planejada] Depois de agendar, o cliente recebe por e-mail um **link de gerenciamento** com um token secreto para **cancelar ou reagendar**, sem precisar de login (#7).
-- [A decidir] Até quanto tempo antes o cliente pode cancelar ou reagendar pelo link?
+- [Implementada] Ao agendar, remarcar ou cancelar, o cliente recebe um **e-mail**, enviado pela fila depois que a mudança é gravada.
+
+**Link de gerenciamento** (`/a/{token}`, #7)
+
+- [Implementada] O e-mail de confirmação traz um **link secreto** (token aleatório de 48 caracteres, um por agendamento) para **ver, cancelar ou remarcar**, sem login. O link também aparece na tela de confirmação, logo depois de agendar.
+- [Implementada] Quem tem o link pode mexer no agendamento. Por isso o token nunca aparece no painel nem nos dados do agendamento, e as páginas do link são limitadas a 30 pedidos por minuto.
+- [Implementada] O cliente pode cancelar ou remarcar até o **prazo do negócio** antes do horário. O dono configura em Configurações → Agenda: até a hora do atendimento, 1, 2, 4, 12, 24 ou 48 horas antes. **Padrão: 24 horas.** Depois do prazo, a página mostra o telefone do negócio.
+- [Implementada] Só agendamentos `pendente` ou `confirmado` podem mudar. `cancelado`, `concluido` e `faltou` ficam como estão.
+- [Implementada] **Remarcar** mantém o serviço e o link. O cliente escolhe de novo o **profissional (ou qualquer um)**, o dia e o horário. O horário atual dele não conta como ocupado, então dá para ir para um horário que encosta nele. As mesmas três proteções contra sobreposição valem aqui.
+- [Implementada] **Cancelar** pede confirmação e libera o horário na hora.
 
 **Clientes**
 
@@ -178,8 +186,9 @@ Esta é a regra mais importante de segurança do sistema.
 
 - [Implementada] A agenda mostra os agendamentos de um **dia** ou de uma **semana** (segunda a domingo), com o status de cada um, inclusive os cancelados.
 - [Implementada] O **dono** vê a agenda de todos e pode filtrar por profissional. O **profissional do painel** vê só a própria agenda (se não estiver ligado a um cadastro de profissional, não vê nenhum agendamento).
+- [Implementada] O **dono** pode **cancelar** um agendamento pela agenda, a qualquer momento antes do horário (o prazo do cliente não vale para ele). O cliente recebe um e-mail avisando que o negócio cancelou. O profissional do painel não cancela.
 
-> No código: tabelas `clientes` e `agendamentos` (a issue diz `customers` e `appointments`). O agendamento é feito por `App\Services\AgendarHorario`. A página pública fica em `PaginaDeAgendamentoController` e a agenda do painel em `/agenda` (`AgendaController`).
+> No código: tabelas `clientes` e `agendamentos` (a issue diz `customers` e `appointments`). Agendar, remarcar e cancelar ficam em `App\Services\AgendarHorario`. A página pública fica em `PaginaDeAgendamentoController`, o link do cliente em `GerenciarAgendamentoController` e a agenda do painel em `/agenda` (`AgendaController`). Os e-mails são `App\Mail\AgendamentoConfirmado` e `AgendamentoCancelado`.
 
 ---
 
@@ -200,5 +209,4 @@ Resumo dos itens [A decidir] acima, para decidir antes de cada issue:
 
 | Issue | Decisão                                                                                 |
 | ----- | --------------------------------------------------------------------------------------- |
-| #7    | Prazo para cancelar ou reagendar pelo link                                              |
 | —     | Mudança de slug; mais de um dono por negócio; profissional cadastrar as próprias folgas |

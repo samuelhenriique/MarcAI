@@ -19,9 +19,14 @@ type Props = {
         preco_centavos: number;
         cliente: string;
     };
+    linkDeGerenciamento: string;
 };
 
-export default function Confirmacao({ negocio, agendamento }: Props) {
+export default function Confirmacao({
+    negocio,
+    agendamento,
+    linkDeGerenciamento,
+}: Props) {
     return (
         <>
             <Head title="Agendamento confirmado" />
@@ -64,14 +69,18 @@ export default function Confirmacao({ negocio, agendamento }: Props) {
                         </div>
                     </dl>
 
-                    {negocio.telefone && (
-                        <p className="mt-4 text-sm text-muted-foreground">
-                            Precisa mudar algo? Fale com o negócio pelo telefone{' '}
-                            {negocio.telefone}.
-                        </p>
-                    )}
+                    <p className="mt-4 text-sm text-muted-foreground">
+                        Enviamos a confirmação por e-mail, com um link para ver,
+                        cancelar ou remarcar.
+                    </p>
 
-                    <Button asChild variant="outline" className="mt-6 w-full">
+                    <Button asChild className="mt-6 w-full">
+                        <a href={linkDeGerenciamento}>
+                            Ver ou alterar agendamento
+                        </a>
+                    </Button>
+
+                    <Button asChild variant="outline" className="mt-2 w-full">
                         <Link href={show(negocio.slug)}>
                             Fazer outro agendamento
                         </Link>

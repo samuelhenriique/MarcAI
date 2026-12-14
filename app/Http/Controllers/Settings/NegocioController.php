@@ -27,6 +27,7 @@ class NegocioController extends Controller
             'negocio' => $negocio->only([
                 'nome', 'slug', 'telefone', 'fuso_horario',
                 'antecedencia_minima_minutos', 'limite_dias_futuro', 'intervalo_horarios_minutos',
+                'prazo_alteracao_minutos',
             ]),
             'podeEditar' => $request->user()->can('update', $negocio),
             'urlPublicaBase' => url('/b').'/',
@@ -34,6 +35,7 @@ class NegocioController extends Controller
             'antecedenciasMinimas' => Negocio::ANTECEDENCIAS_MINIMAS,
             'intervalosDeHorarios' => Negocio::INTERVALOS_DE_HORARIOS,
             'limiteDiasFuturoMaximo' => Negocio::LIMITE_DIAS_FUTURO_MAXIMO,
+            'prazosDeAlteracao' => Negocio::PRAZOS_DE_ALTERACAO,
         ]);
     }
 

@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Models\Agendamento;
 use App\Models\Profissional;
 use App\Models\Usuario;
+use App\Services\AgendarHorario;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,7 +47,7 @@ class AgendaController extends Controller
             ->where('inicio', '<', $fim->utc())
             ->orderBy('inicio')
             ->get()
-            ->map(function (Agendamento $agendamento) use ($fuso) {
+            ->map(function (Agendamento $agendamento) use ($fuso, $usuario) {
                 $inicio = $agendamento->inicio->setTimezone($fuso);
 
                 return [
@@ -56,6 +60,7 @@ class AgendaController extends Controller
                     'servico' => $agendamento->servico->nome,
                     'profissional' => $agendamento->profissional->nome,
                     'cliente' => $agendamento->cliente->only(['nome', 'email', 'telefone']),
+                    'pode_cancelar' => $usuario->ehDono() && $this->podeCancelar($agendamento),
                 ];
             });
 
@@ -75,6 +80,34 @@ class AgendaController extends Controller
             'profissionalSelecionado' => $usuario->ehDono() ? $profissionalId : null,
             'urlPublica' => route('publico.show', $negocio),
         ]);
+    }
+
+    /**
+     * O dono cancela pelo painel, a qualquer momento antes do horário. O cliente recebe um e-mail.
+     */
+    public function cancelar(Request $request, Agendamento $agendamento, AgendarHorario $agendarHorario): RedirectResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+
+        abort_unless($usuario->ehDono(), 403);
+
+        if (! $this->podeCancelar($agendamento)) {
+            throw ValidationException::withMessages(['agendamento' => 'Este agendamento não pode mais ser cancelado.']);
+        }
+
+        try {
+            $agendarHorario->cancelar($agendamento, peloNegocio: true);
+        } catch (AgendamentoNaoPodeSerAlterado $erro) {
+            throw ValidationException::withMessages(['agendamento' => $erro->getMessage()]);
+        }
+
+        return back();
+    }
+
+    private function podeCancelar(Agendamento $agendamento): bool
+    {
+        return $agendamento->status->podeSerAlterado() && $agendamento->inicio->isFuture();
     }
 
     private function diaDaUrl(string $data, string $fuso): CarbonImmutable

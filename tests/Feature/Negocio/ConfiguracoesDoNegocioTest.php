@@ -13,6 +13,7 @@ function dadosValidosDoNegocio(array $alteracoes = []): array
         'antecedencia_minima_minutos' => 240,
         'limite_dias_futuro' => 30,
         'intervalo_horarios_minutos' => 20,
+        'prazo_alteracao_minutos' => 120,
         ...$alteracoes,
     ];
 }
@@ -43,7 +44,8 @@ test('o dono atualiza os dados do negócio', function () {
         ->telefone->toBe('(48) 99999-0000')
         ->antecedencia_minima_minutos->toBe(240)
         ->limite_dias_futuro->toBe(30)
-        ->intervalo_horarios_minutos->toBe(20);
+        ->intervalo_horarios_minutos->toBe(20)
+        ->prazo_alteracao_minutos->toBe(120);
 });
 
 test('negócio novo começa com as regras de agenda padrão', function () {
@@ -52,7 +54,8 @@ test('negócio novo começa com as regras de agenda padrão', function () {
     expect($dono->negocio->fresh())
         ->antecedencia_minima_minutos->toBe(120)
         ->limite_dias_futuro->toBe(60)
-        ->intervalo_horarios_minutos->toBe(15);
+        ->intervalo_horarios_minutos->toBe(15)
+        ->prazo_alteracao_minutos->toBe(1440);
 
     $this->actingAs($dono)
         ->get(route('negocio.edit'))
@@ -60,6 +63,8 @@ test('negócio novo começa com as regras de agenda padrão', function () {
             ->where('negocio.antecedencia_minima_minutos', 120)
             ->where('negocio.limite_dias_futuro', 60)
             ->where('negocio.intervalo_horarios_minutos', 15)
+            ->where('negocio.prazo_alteracao_minutos', 1440)
+            ->where('prazosDeAlteracao', Negocio::PRAZOS_DE_ALTERACAO)
             ->where('antecedenciasMinimas', Negocio::ANTECEDENCIAS_MINIMAS)
             ->where('intervalosDeHorarios', Negocio::INTERVALOS_DE_HORARIOS));
 });
@@ -77,6 +82,8 @@ test('as regras de agenda só aceitam os valores permitidos', function (string $
     'limite acima de um ano' => ['limite_dias_futuro', 366],
     'limite com texto' => ['limite_dias_futuro', 'abc'],
     'intervalo fora da lista' => ['intervalo_horarios_minutos', 7],
+    'prazo fora da lista' => ['prazo_alteracao_minutos', 90],
+    'prazo vazio' => ['prazo_alteracao_minutos', ''],
 ]);
 
 test('o profissional vê os dados mas não pode alterar', function () {
