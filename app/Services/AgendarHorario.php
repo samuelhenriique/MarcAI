@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Enums\StatusAgendamento;
 use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Exceptions\HorarioIndisponivel;
+use App\Jobs\SincronizarEventoGoogle;
 use App\Mail\AgendamentoCancelado;
 use App\Mail\AgendamentoConfirmado;
 use App\Models\Agendamento;
 use App\Models\Cliente;
+use App\Models\ContaGoogle;
 use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
@@ -71,6 +73,7 @@ final class AgendarHorario
 
                 // Vai pela fila, só depois que a transação for gravada
                 Mail::to($cliente->email)->send(new AgendamentoConfirmado($agendamento));
+                $this->sincronizarGoogle($agendamento);
 
                 return $agendamento;
             });
@@ -114,6 +117,7 @@ final class AgendarHorario
                 ]);
 
                 Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual, reagendado: true));
+                $this->sincronizarGoogle($atual);
 
                 return $atual;
             });
@@ -136,9 +140,21 @@ final class AgendarHorario
             $atual->update(['status' => StatusAgendamento::Cancelado]);
 
             Mail::to($this->emailDoCliente($atual))->send(new AgendamentoCancelado($atual, $peloNegocio));
+            $this->sincronizarGoogle($atual);
 
             return $atual;
         });
+    }
+
+    /**
+     * Leva a mudança para o Google Calendar (pela fila, depois da transação), se o
+     * profissional tiver conta conectada ou o agendamento já tiver um evento lá.
+     */
+    private function sincronizarGoogle(Agendamento $agendamento): void
+    {
+        if ($agendamento->google_evento_id !== null || ContaGoogle::doProfissional($agendamento->profissional_id)) {
+            SincronizarEventoGoogle::dispatch($agendamento->id);
+        }
     }
 
     /**

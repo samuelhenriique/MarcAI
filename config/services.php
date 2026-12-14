@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // OAuth do Google, para os usuários conectarem o Google Calendar. Ver "Google Calendar" no README.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     // Bot do Telegram do MarcAI (um só para todos os negócios). Crie com o @BotFather.
     'telegram' => [
         'token' => env('TELEGRAM_BOT_TOKEN'),

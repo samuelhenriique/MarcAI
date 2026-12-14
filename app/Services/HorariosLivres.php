@@ -9,6 +9,7 @@ use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
+use App\Services\Google\OcupadosNoGoogle;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -28,6 +29,8 @@ use InvalidArgumentException;
  */
 final class HorariosLivres
 {
+    public function __construct(private readonly OcupadosNoGoogle $ocupadosNoGoogle) {}
+
     /**
      * Horários de início livres com um profissional.
      *
@@ -136,7 +139,7 @@ final class HorariosLivres
     }
 
     /**
-     * Bloqueios e agendamentos que tocam o dia, como pares [início, fim) em UTC.
+     * Bloqueios, agendamentos e ocupados do Google Calendar que tocam o dia, como pares [início, fim) em UTC.
      *
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */
@@ -165,6 +168,11 @@ final class HorariosLivres
 
         foreach ([...$bloqueios, ...$agendamentos] as $periodo) {
             $ocupados[] = [$periodo->inicio->toImmutable(), $periodo->fim->toImmutable()];
+        }
+
+        // O que estiver ocupado no Google Calendar do profissional, se ele conectou
+        foreach ($this->ocupadosNoGoogle->doProfissional($profissional, $inicioDoDia, $fimDoDia, $negocio->fuso_horario) as $periodo) {
+            $ocupados[] = $periodo;
         }
 
         return $ocupados;

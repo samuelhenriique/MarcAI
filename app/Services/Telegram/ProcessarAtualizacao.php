@@ -3,6 +3,7 @@
 namespace App\Services\Telegram;
 
 use App\Exceptions\AgendamentoNaoPodeSerAlterado;
+use App\Jobs\SincronizarEventoGoogle;
 use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\Scopes\EscopoDoNegocio;
@@ -119,6 +120,10 @@ final class ProcessarAtualizacao
     {
         if ($agendamento->presenca_confirmada_em === null) {
             $agendamento->update(['presenca_confirmada_em' => now()]);
+
+            if ($agendamento->google_evento_id !== null) {
+                SincronizarEventoGoogle::dispatch($agendamento->id);
+            }
         }
 
         $this->telegram->responderBotao($callbackId, 'Presença confirmada!');

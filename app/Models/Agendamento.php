@@ -35,6 +35,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $lembrete_24h_enviado_em
  * @property Carbon|null $lembrete_2h_enviado_em
  * @property Carbon|null $presenca_confirmada_em
+ * @property string|null $google_evento_id
+ * @property int|null $conta_google_id
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  * @property-read Profissional $profissional
@@ -44,6 +46,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status',
     'lembrete_24h_enviado_em', 'lembrete_2h_enviado_em', 'presenca_confirmada_em',
+    'google_evento_id', 'conta_google_id',
 ])]
 class Agendamento extends Model
 {
