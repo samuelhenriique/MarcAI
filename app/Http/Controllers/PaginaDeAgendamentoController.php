@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\HorarioIndisponivel;
+use App\Http\Controllers\Concerns\MontaOpcoesDeAgendamento;
 use App\Http\Requests\AgendarRequest;
 use App\Models\Agendamento;
 use App\Models\Negocio;
@@ -10,13 +11,10 @@ use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\AgendarHorario;
-use App\Services\HorarioLivre;
 use App\Services\HorariosLivres;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +27,8 @@ use Inertia\Response;
  */
 class PaginaDeAgendamentoController extends Controller
 {
+    use MontaOpcoesDeAgendamento;
+
     /** Chave da sessão com o agendamento recém-criado, para a tela de confirmação. */
     private const SESSAO_AGENDAMENTO = 'agendamento_recem_criado';
 
@@ -132,72 +132,8 @@ class PaginaDeAgendamentoController extends Controller
                 'preco_centavos' => $agendamento->servico->preco_centavos,
                 'cliente' => $agendamento->cliente->nome,
             ],
+            // O mesmo link do e-mail. Só aparece aqui, logo depois de agendar.
+            'linkDeGerenciamento' => route('gerenciar.show', $agendamento->token),
         ]);
-    }
-
-    /**
-     * Serviços ativos que têm pelo menos um profissional ativo para fazer.
-     *
-     * @return Collection<int, Servico>
-     */
-    private function servicosAgendaveis(Negocio $negocio)
-    {
-        return Servico::withoutGlobalScope(EscopoDoNegocio::class)
-            ->where('negocio_id', $negocio->id)
-            ->ativos()
-            ->whereIn('id', DB::table('profissional_servico')
-                ->join('profissionais', 'profissionais.id', '=', 'profissional_servico.profissional_id')
-                ->where('profissionais.ativo', true)
-                ->select('profissional_servico.servico_id'))
-            ->orderBy('nome')
-            ->get()
-            ->toBase();
-    }
-
-    /**
-     * @return Collection<int, Profissional>
-     */
-    private function profissionaisQueFazem(Servico $servico)
-    {
-        return Profissional::withoutGlobalScope(EscopoDoNegocio::class)
-            ->where('negocio_id', $servico->negocio_id)
-            ->ativos()
-            ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id'))
-            ->orderBy('nome')
-            ->get()
-            ->toBase();
-    }
-
-    /**
-     * A data da URL, se for válida e estiver entre hoje e o último dia permitido.
-     */
-    private function dataValida(string $data, CarbonImmutable $hoje, CarbonImmutable $ultimoDia): ?CarbonImmutable
-    {
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $data)) {
-            return null;
-        }
-
-        $dia = CarbonImmutable::createFromFormat('!Y-m-d', $data, $hoje->getTimezone());
-
-        if (! $dia instanceof CarbonImmutable || $dia->format('Y-m-d') !== $data || $dia->lt($hoje) || $dia->gt($ultimoDia)) {
-            return null;
-        }
-
-        return $dia;
-    }
-
-    /**
-     * @return list<array{hora: string, valor: string}>
-     */
-    private function horariosParaTela(HorariosLivres $horariosLivres, Servico $servico, ?Profissional $profissional, CarbonImmutable $data): array
-    {
-        $inicios = $profissional
-            ? $horariosLivres->doProfissional($profissional, $servico, $data->toDateString())
-            : array_map(fn (HorarioLivre $horario) => $horario->inicio, $horariosLivres->deQualquerProfissional($servico, $data->toDateString()));
-
-        return array_map(fn (CarbonImmutable $inicio) => [
-            'hora' => $inicio->format('H:i'),
-            'valor' => $inicio->format('Y-m-d H:i'),
-        ], $inicios);
     }
 }

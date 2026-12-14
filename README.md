@@ -75,7 +75,7 @@ As regras de como o sistema deve se comportar, e as decisões ainda em aberto, f
 
 Cada etapa entrega algo funcionando e é publicada no repositório antes da próxima.
 
-- [ ] **1. Base** (em andamento)
+- [x] **1. Base**
     - [x] Projeto Laravel + React (Inertia), TypeScript, Tailwind e Pest
     - [x] Autenticação
     - [x] Negócios e vínculo do usuário ao negócio
@@ -84,6 +84,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Horários de atendimento, folgas e bloqueios
     - [x] Cálculo de horários livres
     - [x] Página pública de agendamento e agenda do painel
+    - [x] Link por e-mail para o cliente cancelar ou remarcar
 - [ ] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [ ] **3. Google Calendar**: login com Google (OAuth) e sincronização dos agendamentos com a agenda do profissional
 - [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
@@ -125,5 +126,7 @@ composer run dev           # servidor, fila e Vite juntos
 ```
 
 A aplicação abre em http://localhost:8000.
+
+Os e-mails para os clientes vão pela fila (o `composer run dev` já roda o worker). Com `MAIL_MAILER=log`, o padrão, eles são gravados em `storage/logs/laravel.log` em vez de enviados. Para vê-los formatados, use o Mailpit: `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1` e `MAIL_PORT=1025`, e abra http://localhost:8025.
 
 Para rodar os testes: `php artisan test`.

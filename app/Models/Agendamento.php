@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatusAgendamento;
 use App\Models\Concerns\PertenceAoNegocio;
+use App\Models\Scopes\EscopoDoNegocio;
 use Database\Factories\AgendamentoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Um horário marcado com um profissional para um serviço.
@@ -29,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $inicio
  * @property Carbon $fim
  * @property StatusAgendamento $status
+ * @property string $token
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  * @property-read Profissional $profissional
@@ -51,6 +54,49 @@ class Agendamento extends Model
     protected $attributes = [
         'status' => 'pendente',
     ];
+
+    /**
+     * O token só aparece no link do e-mail, nunca nas listas do painel.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['token'];
+
+    /**
+     * Todo agendamento nasce com o token secreto do link de gerenciamento.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Agendamento $agendamento) {
+            $agendamento->token ??= Str::random(48);
+        });
+    }
+
+    /**
+     * Carrega negócio, serviço, profissional e cliente sem o filtro do negócio logado.
+     * Para a página pública, o link do cliente e os e-mails, que não dependem de quem está logado.
+     */
+    public function carregarDetalhes(): static
+    {
+        $semFiltro = fn ($query) => $query->withoutGlobalScope(EscopoDoNegocio::class);
+
+        return $this->load([
+            'negocio',
+            'servico' => $semFiltro,
+            'profissional' => $semFiltro,
+            'cliente' => $semFiltro,
+        ]);
+    }
+
+    /**
+     * Se o cliente ainda pode cancelar ou reagendar pelo link: o agendamento está ativo
+     * e falta pelo menos o prazo do negócio até o horário.
+     */
+    public function podeSerAlteradoPeloCliente(Negocio $negocio): bool
+    {
+        return $this->status->podeSerAlterado()
+            && now()->addMinutes($negocio->prazo_alteracao_minutos)->lte($this->inicio);
+    }
 
     /**
      * Get the attributes that should be cast.

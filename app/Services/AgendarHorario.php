@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Enums\StatusAgendamento;
+use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Exceptions\HorarioIndisponivel;
+use App\Mail\AgendamentoCancelado;
+use App\Mail\AgendamentoConfirmado;
 use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\Negocio;
@@ -14,9 +17,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /**
- * Cria o agendamento que o cliente pediu pela página pública.
+ * Cria, remarca e cancela agendamentos, e avisa o cliente por e-mail (pela fila).
  *
  * Proteção contra dois clientes no mesmo horário (ver docs/regras-de-negocio.md, seção 9):
  * 1. trava as linhas dos profissionais envolvidos (SELECT ... FOR UPDATE) dentro de uma transação;
@@ -53,7 +57,7 @@ final class AgendarHorario
                     ['nome' => $dadosDoCliente['nome'], 'telefone' => $dadosDoCliente['telefone']],
                 );
 
-                return Agendamento::create([
+                $agendamento = Agendamento::create([
                     'negocio_id' => $negocio->id,
                     'profissional_id' => $profissionalId,
                     'servico_id' => $servico->id,
@@ -63,26 +67,117 @@ final class AgendarHorario
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
                     'status' => StatusAgendamento::Confirmado,
                 ]);
+
+                // Vai pela fila, só depois que a transação for gravada
+                Mail::to($cliente->email)->send(new AgendamentoConfirmado($agendamento));
+
+                return $agendamento;
             });
         } catch (QueryException $erro) {
-            if ($erro->getCode() === self::VIOLACAO_DE_EXCLUSAO) {
-                throw new HorarioIndisponivel;
-            }
-
-            throw $erro;
+            throw $this->traduzirSobreposicao($erro);
         }
+    }
+
+    /**
+     * Muda o dia, o horário e, se o cliente quiser, o profissional. O serviço continua o mesmo
+     * e o link (token) também.
+     *
+     * @param  Profissional|null  $profissional  null = qualquer profissional livre no horário
+     *
+     * @throws HorarioIndisponivel
+     * @throws AgendamentoNaoPodeSerAlterado se já foi cancelado ou já aconteceu
+     */
+    public function reagendar(Agendamento $agendamento, ?Profissional $profissional, CarbonImmutable $inicio): Agendamento
+    {
+        $negocio = Negocio::query()->findOrFail($agendamento->negocio_id);
+        $servico = Servico::withoutGlobalScope(EscopoDoNegocio::class)->findOrFail($agendamento->servico_id);
+        $inicio = $inicio->setTimezone($negocio->fuso_horario);
+
+        try {
+            return DB::transaction(function () use ($agendamento, $negocio, $servico, $profissional, $inicio) {
+                $atual = $this->travarAgendamento($agendamento);
+
+                // O horário atual não conta como ocupado: o cliente pode ir para um horário que encosta nele
+                $profissionalId = $profissional
+                    ? $this->confirmarProfissional($servico, $profissional, $inicio, $atual->id)
+                    : $this->escolherProfissional($negocio, $servico, $inicio, $atual->id);
+
+                $atual->update([
+                    'profissional_id' => $profissionalId,
+                    'inicio' => $inicio->utc(),
+                    'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
+                    'status' => StatusAgendamento::Confirmado,
+                ]);
+
+                Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual, reagendado: true));
+
+                return $atual;
+            });
+        } catch (QueryException $erro) {
+            throw $this->traduzirSobreposicao($erro);
+        }
+    }
+
+    /**
+     * Cancela o agendamento e libera o horário. O cliente recebe um e-mail avisando.
+     *
+     * @param  bool  $peloNegocio  true quando quem cancela é o dono, pelo painel
+     *
+     * @throws AgendamentoNaoPodeSerAlterado se já foi cancelado ou já aconteceu
+     */
+    public function cancelar(Agendamento $agendamento, bool $peloNegocio = false): Agendamento
+    {
+        return DB::transaction(function () use ($agendamento, $peloNegocio) {
+            $atual = $this->travarAgendamento($agendamento);
+            $atual->update(['status' => StatusAgendamento::Cancelado]);
+
+            Mail::to($this->emailDoCliente($atual))->send(new AgendamentoCancelado($atual, $peloNegocio));
+
+            return $atual;
+        });
+    }
+
+    /**
+     * Trava o agendamento até o fim da transação e confere se ele ainda pode mudar
+     * (dois cliques ao mesmo tempo não cancelam ou remarcam duas vezes).
+     */
+    private function travarAgendamento(Agendamento $agendamento): Agendamento
+    {
+        $atual = Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
+            ->whereKey($agendamento->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if (! $atual->status->podeSerAlterado()) {
+            throw new AgendamentoNaoPodeSerAlterado;
+        }
+
+        return $atual;
+    }
+
+    private function emailDoCliente(Agendamento $agendamento): string
+    {
+        return Cliente::withoutGlobalScope(EscopoDoNegocio::class)->findOrFail($agendamento->cliente_id)->email;
+    }
+
+    /**
+     * A restrição de exclusão do PostgreSQL vira o mesmo erro de "horário ocupado".
+     */
+    private function traduzirSobreposicao(QueryException $erro): \Throwable
+    {
+        return $erro->getCode() === self::VIOLACAO_DE_EXCLUSAO ? new HorarioIndisponivel : $erro;
     }
 
     /**
      * Com um profissional escolhido: trava a agenda dele e confere se o horário continua livre.
      */
-    private function confirmarProfissional(Servico $servico, Profissional $profissional, CarbonImmutable $inicio): int
+    private function confirmarProfissional(Servico $servico, Profissional $profissional, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
     {
         $this->travarAgendaDe(
             Profissional::withoutGlobalScope(EscopoDoNegocio::class)->whereKey($profissional->id),
         );
 
-        $livres = $this->horariosLivres->doProfissional($profissional, $servico, $inicio->format('Y-m-d'));
+        $livres = $this->horariosLivres->doProfissional($profissional, $servico, $inicio->format('Y-m-d'), $ignorarAgendamento);
 
         foreach ($livres as $livre) {
             if ($livre->equalTo($inicio)) {
@@ -97,7 +192,7 @@ final class AgendarHorario
      * "Qualquer profissional": trava a agenda de todos que fazem o serviço e escolhe
      * o primeiro livre no horário (pela ordem de cadastro).
      */
-    private function escolherProfissional(Negocio $negocio, Servico $servico, CarbonImmutable $inicio): int
+    private function escolherProfissional(Negocio $negocio, Servico $servico, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
     {
         $this->travarAgendaDe(
             Profissional::withoutGlobalScope(EscopoDoNegocio::class)
@@ -105,7 +200,7 @@ final class AgendarHorario
                 ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id')),
         );
 
-        foreach ($this->horariosLivres->deQualquerProfissional($servico, $inicio->format('Y-m-d')) as $horario) {
+        foreach ($this->horariosLivres->deQualquerProfissional($servico, $inicio->format('Y-m-d'), $ignorarAgendamento) as $horario) {
             if ($horario->inicio->equalTo($inicio) && $horario->profissionais !== []) {
                 return $horario->profissionais[0];
             }

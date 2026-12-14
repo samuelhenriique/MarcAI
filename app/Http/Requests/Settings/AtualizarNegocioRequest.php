@@ -45,6 +45,7 @@ class AtualizarNegocioRequest extends FormRequest
             'antecedencia_minima_minutos' => ['required', 'integer', Rule::in(Negocio::ANTECEDENCIAS_MINIMAS)],
             'limite_dias_futuro' => ['required', 'integer', 'min:1', 'max:'.Negocio::LIMITE_DIAS_FUTURO_MAXIMO],
             'intervalo_horarios_minutos' => ['required', 'integer', Rule::in(Negocio::INTERVALOS_DE_HORARIOS)],
+            'prazo_alteracao_minutos' => ['required', 'integer', Rule::in(Negocio::PRAZOS_DE_ALTERACAO)],
         ];
     }
 
@@ -61,6 +62,7 @@ class AtualizarNegocioRequest extends FormRequest
             'antecedencia_minima_minutos' => 'antecedência mínima',
             'limite_dias_futuro' => 'limite de dias',
             'intervalo_horarios_minutos' => 'intervalo entre horários',
+            'prazo_alteracao_minutos' => 'prazo para cancelar ou remarcar',
         ];
     }
 

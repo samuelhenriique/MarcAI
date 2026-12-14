@@ -24,6 +24,7 @@ type Props = {
         antecedencia_minima_minutos: number;
         limite_dias_futuro: number;
         intervalo_horarios_minutos: number;
+        prazo_alteracao_minutos: number;
     };
     podeEditar: boolean;
     urlPublicaBase: string;
@@ -31,6 +32,7 @@ type Props = {
     antecedenciasMinimas: number[];
     intervalosDeHorarios: number[];
     limiteDiasFuturoMaximo: number;
+    prazosDeAlteracao: number[];
 };
 
 /**
@@ -118,6 +120,7 @@ export default function ConfiguracoesNegocio({
     antecedenciasMinimas,
     intervalosDeHorarios,
     limiteDiasFuturoMaximo,
+    prazosDeAlteracao,
 }: Props) {
     return (
         <>
@@ -301,6 +304,43 @@ export default function ConfiguracoesNegocio({
                                 </p>
                                 <InputError
                                     message={errors.intervalo_horarios_minutos}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="prazo_alteracao_minutos">
+                                    Prazo para o cliente cancelar ou remarcar
+                                </Label>
+                                <Select
+                                    name="prazo_alteracao_minutos"
+                                    defaultValue={String(
+                                        negocio.prazo_alteracao_minutos,
+                                    )}
+                                    disabled={!podeEditar}
+                                >
+                                    <SelectTrigger id="prazo_alteracao_minutos">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {prazosDeAlteracao.map((minutos) => (
+                                            <SelectItem
+                                                key={minutos}
+                                                value={String(minutos)}
+                                            >
+                                                {minutos === 0
+                                                    ? 'Até a hora do atendimento'
+                                                    : `Até ${antecedenciaPorExtenso(minutos)} antes`}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-sm text-muted-foreground">
+                                    Pelo link que recebe por e-mail. Depois do
+                                    prazo, o cliente precisa falar com o
+                                    negócio.
+                                </p>
+                                <InputError
+                                    message={errors.prazo_alteracao_minutos}
                                 />
                             </div>
 

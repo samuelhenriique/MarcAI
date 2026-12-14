@@ -1,8 +1,19 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import AgendaController from '@/actions/App/Http/Controllers/AgendaController';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import {
     Select,
     SelectContent,
@@ -27,6 +38,8 @@ type Agendamento = {
     servico: string;
     profissional: string;
     cliente: { nome: string; email: string; telefone: string };
+    /** Só o dono, e só antes do horário */
+    pode_cancelar: boolean;
 };
 
 type Visao = 'dia' | 'semana';
@@ -318,14 +331,66 @@ function ListaDoDia({
                             </p>
                         )}
                     </div>
-                    <div>
+                    <div className="flex items-start gap-2">
                         <Badge variant={VARIANTE_DO_STATUS[agendamento.status]}>
                             {agendamento.status_rotulo}
                         </Badge>
+                        {agendamento.pode_cancelar && !compacta && (
+                            <CancelarNoPainel agendamento={agendamento} />
+                        )}
                     </div>
                 </li>
             ))}
         </ul>
+    );
+}
+
+function CancelarNoPainel({ agendamento }: { agendamento: Agendamento }) {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    data-test={`cancelar-${agendamento.id}`}
+                >
+                    Cancelar
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogTitle>Cancelar o agendamento?</DialogTitle>
+                <DialogDescription>
+                    {agendamento.cliente.nome}, {agendamento.servico} às{' '}
+                    {agendamento.hora}. O horário fica livre e o cliente recebe
+                    um e-mail avisando.
+                </DialogDescription>
+                <Form
+                    {...AgendaController.cancelar.form(agendamento.id)}
+                    options={{ preserveScroll: true }}
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <InputError message={errors.agendamento} />
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button variant="secondary" type="button">
+                                        Voltar
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    variant="destructive"
+                                    disabled={processing}
+                                    data-test="confirmar-cancelamento"
+                                >
+                                    Cancelar agendamento
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
     );
 }
 

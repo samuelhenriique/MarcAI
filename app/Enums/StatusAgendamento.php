@@ -33,6 +33,14 @@ enum StatusAgendamento: string
         return $this !== self::Cancelado;
     }
 
+    /**
+     * Se ainda dá para cancelar ou reagendar (o atendimento não aconteceu nem foi cancelado).
+     */
+    public function podeSerAlterado(): bool
+    {
+        return $this === self::Pendente || $this === self::Confirmado;
+    }
+
     public function rotulo(): string
     {
         return match ($this) {

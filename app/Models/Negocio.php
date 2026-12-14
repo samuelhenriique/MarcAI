@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
  * @property int $antecedencia_minima_minutos
  * @property int $limite_dias_futuro
  * @property int $intervalo_horarios_minutos
+ * @property int $prazo_alteracao_minutos
  * @property array<string, mixed>|null $configuracoes
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
@@ -28,7 +29,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'nome', 'slug', 'telefone', 'fuso_horario',
     'antecedencia_minima_minutos', 'limite_dias_futuro', 'intervalo_horarios_minutos',
-    'configuracoes',
+    'prazo_alteracao_minutos', 'configuracoes',
 ])]
 class Negocio extends Model
 {
@@ -48,6 +49,9 @@ class Negocio extends Model
     /** Limite máximo de dias à frente para agendar. */
     public const LIMITE_DIAS_FUTURO_MAXIMO = 365;
 
+    /** Opções de prazo para o cliente cancelar ou reagendar pelo link, em minutos antes do horário. */
+    public const PRAZOS_DE_ALTERACAO = [0, 60, 120, 240, 720, 1440, 2880];
+
     protected $table = 'negocios';
 
     /**
@@ -59,6 +63,7 @@ class Negocio extends Model
         'antecedencia_minima_minutos' => 120,
         'limite_dias_futuro' => 60,
         'intervalo_horarios_minutos' => 15,
+        'prazo_alteracao_minutos' => 1440,
     ];
 
     /**
@@ -72,6 +77,7 @@ class Negocio extends Model
             'antecedencia_minima_minutos' => 'integer',
             'limite_dias_futuro' => 'integer',
             'intervalo_horarios_minutos' => 'integer',
+            'prazo_alteracao_minutos' => 'integer',
             'configuracoes' => 'array',
         ];
     }

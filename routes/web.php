@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\BloqueioController;
+use App\Http\Controllers\GerenciarAgendamentoController;
 use App\Http\Controllers\HorarioAtendimentoController;
 use App\Http\Controllers\PaginaDeAgendamentoController;
 use App\Http\Controllers\ProfissionalController;
@@ -19,11 +20,20 @@ Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
     Route::get('agendado', [PaginaDeAgendamentoController::class, 'confirmacao'])->name('confirmacao');
 });
 
+// Link do e-mail do cliente: ver, cancelar e remarcar sem login
+Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
+    Route::get('/', [GerenciarAgendamentoController::class, 'show'])->name('show');
+    Route::post('cancelar', [GerenciarAgendamentoController::class, 'cancelar'])->name('cancelar');
+    Route::get('remarcar', [GerenciarAgendamentoController::class, 'remarcar'])->name('remarcar');
+    Route::post('remarcar', [GerenciarAgendamentoController::class, 'salvarRemarcacao'])->name('salvarRemarcacao');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
     // Agenda do dia ou da semana. O profissional vê só a dele.
     Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+    Route::post('agenda/{agendamento}/cancelar', [AgendaController::class, 'cancelar'])->name('agenda.cancelar');
 
     // Serviço não tem exclusão, só desativação (ver docs/regras-de-negocio.md)
     Route::resource('servicos', ServicoController::class)
