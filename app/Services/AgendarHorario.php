@@ -66,6 +66,7 @@ final class AgendarHorario
                     'inicio' => $inicio->utc(),
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
                     'status' => StatusAgendamento::Confirmado,
+                    ...$this->lembretesJaPassados($inicio),
                 ]);
 
                 // Vai pela fila, só depois que a transação for gravada
@@ -107,6 +108,9 @@ final class AgendarHorario
                     'inicio' => $inicio->utc(),
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
                     'status' => StatusAgendamento::Confirmado,
+                    // Horário novo: os lembretes voltam a valer e a presença precisa ser confirmada de novo
+                    'presenca_confirmada_em' => null,
+                    ...$this->lembretesJaPassados($inicio),
                 ]);
 
                 Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual, reagendado: true));
@@ -135,6 +139,22 @@ final class AgendarHorario
 
             return $atual;
         });
+    }
+
+    /**
+     * Lembretes cuja hora já passou quando o horário foi marcado ficam como enviados:
+     * quem marca para daqui a 3 horas não recebe o "lembrete de 24 horas" logo em seguida.
+     *
+     * @return array{lembrete_24h_enviado_em: CarbonImmutable|null, lembrete_2h_enviado_em: CarbonImmutable|null}
+     */
+    private function lembretesJaPassados(CarbonImmutable $inicio): array
+    {
+        $agora = CarbonImmutable::now();
+
+        return [
+            'lembrete_24h_enviado_em' => $inicio->lte($agora->addHours(24)) ? $agora : null,
+            'lembrete_2h_enviado_em' => $inicio->lte($agora->addHours(2)) ? $agora : null,
+        ];
     }
 
     /**

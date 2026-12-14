@@ -12,6 +12,7 @@ use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Services\AgendarHorario;
 use App\Services\HorariosLivres;
+use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class GerenciarAgendamentoController extends Controller
 {
     use MontaOpcoesDeAgendamento;
 
-    public function show(Request $request, string $token): Response
+    public function show(Request $request, string $token, Telegram $telegram): Response
     {
         $agendamento = $this->encontrar($token);
         $negocio = $agendamento->negocio;
@@ -52,6 +53,10 @@ class GerenciarAgendamentoController extends Controller
             ],
             'podeAlterar' => $agendamento->podeSerAlteradoPeloCliente($negocio),
             'prazo' => DescricaoDoPrazo::para($negocio->prazo_alteracao_minutos),
+            'telegram' => [
+                'link' => $telegram->linkParaVincular($token),
+                'ativo' => $agendamento->cliente->temTelegram(),
+            ],
             // "cancelado" ou "remarcado", logo depois da ação
             'aviso' => $request->session()->get('aviso'),
         ]);

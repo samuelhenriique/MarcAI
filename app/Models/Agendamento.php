@@ -32,13 +32,19 @@ use Illuminate\Support\Str;
  * @property Carbon $fim
  * @property StatusAgendamento $status
  * @property string $token
+ * @property Carbon|null $lembrete_24h_enviado_em
+ * @property Carbon|null $lembrete_2h_enviado_em
+ * @property Carbon|null $presenca_confirmada_em
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  * @property-read Profissional $profissional
  * @property-read Servico $servico
  * @property-read Cliente $cliente
  */
-#[Fillable(['negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status'])]
+#[Fillable([
+    'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status',
+    'lembrete_24h_enviado_em', 'lembrete_2h_enviado_em', 'presenca_confirmada_em',
+])]
 class Agendamento extends Model
 {
     /** @use HasFactory<AgendamentoFactory> */
@@ -108,6 +114,9 @@ class Agendamento extends Model
         return [
             'inicio' => 'datetime',
             'fim' => 'datetime',
+            'lembrete_24h_enviado_em' => 'datetime',
+            'lembrete_2h_enviado_em' => 'datetime',
+            'presenca_confirmada_em' => 'datetime',
             'status' => StatusAgendamento::class,
         ];
     }
