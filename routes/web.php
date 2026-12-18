@@ -3,6 +3,7 @@
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\BloqueioController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GerenciarAgendamentoController;
 use App\Http\Controllers\HorarioAtendimentoController;
 use App\Http\Controllers\MercadoPagoWebhookController;
@@ -11,9 +12,16 @@ use App\Http\Controllers\PaginaDeAgendamentoController;
 use App\Http\Controllers\ProfissionalController;
 use App\Http\Controllers\ServicoController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Models\Negocio;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::inertia('/', 'welcome')->name('home');
+// Página inicial do MarcAI; o link de exemplo só aparece se a barbearia do seed existir
+Route::get('/', fn () => Inertia::render('welcome', [
+    'exemplo' => Negocio::where('slug', 'barbearia-exemplo')->exists()
+        ? 'barbearia-exemplo'
+        : null,
+]))->name('home');
 
 // Página pública do negócio: o cliente agenda sem conta
 Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
@@ -57,7 +65,7 @@ Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->whe
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Agenda do dia ou da semana. O profissional vê só a dele.
     Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');

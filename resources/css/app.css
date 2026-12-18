@@ -9,9 +9,14 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    /* Letra de mão: só nos horários escritos à caneta da página inicial */
+    --font-mao: 'Caveat', 'Segoe Print', cursive;
+
+    --color-marca-texto: var(--marca-texto);
+    --color-tinta: var(--tinta);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -61,75 +66,88 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * MarcAI: a agenda de papel do balcão, passada a limpo. Papel frio, caneta azul
+ * e um marca-texto amarelo, usado só para o que é de hoje ou precisa de atenção.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --papel: #f6f7f9;
+    --tinta: #1d3a8f;
+    --grafite: #1c2230;
+    --marca-texto: #ffe45c;
+
+    --background: var(--papel);
+    --foreground: var(--grafite);
+    --card: #ffffff;
+    --card-foreground: var(--grafite);
+    --popover: #ffffff;
+    --popover-foreground: var(--grafite);
+    --primary: var(--tinta);
+    --primary-foreground: #ffffff;
+    --secondary: #e9edf5;
+    --secondary-foreground: var(--grafite);
+    --muted: #eef1f6;
+    --muted-foreground: #5b6476;
+    --accent: #e6ecf8;
+    --accent-foreground: var(--tinta);
+    --destructive: #c62828;
+    --destructive-foreground: #c62828;
+    --border: #dce1ea;
+    --input: #cdd4e0;
+    --ring: #5b78c9;
+    --chart-1: var(--tinta);
+    --chart-2: #5b78c9;
+    --chart-3: #9fb3e3;
+    --chart-4: #e3b800;
+    --chart-5: #5b6476;
+    --radius: 0.5rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: var(--grafite);
+    --sidebar-primary: var(--tinta);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e6ecf8;
+    --sidebar-accent-foreground: var(--tinta);
+    --sidebar-border: #dce1ea;
+    --sidebar-ring: #5b78c9;
 }
 
+/* À noite, o papel vira tinta e a caneta clareia */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --tinta: #8fb0ff;
+    --marca-texto: #e8cf3a;
+
+    --background: #10172a;
+    --foreground: #e8ecf4;
+    --card: #161f36;
+    --card-foreground: #e8ecf4;
+    --popover: #161f36;
+    --popover-foreground: #e8ecf4;
+    --primary: var(--tinta);
+    --primary-foreground: #0e1630;
+    --secondary: #1e2942;
+    --secondary-foreground: #e8ecf4;
+    --muted: #1b253d;
+    --muted-foreground: #98a3ba;
+    --accent: #22305a;
+    --accent-foreground: #dce6ff;
+    --destructive: #ef5350;
+    --destructive-foreground: #ff8a80;
+    --border: #26324f;
+    --input: #2e3b5c;
+    --ring: #6f8fe0;
+    --chart-1: var(--tinta);
+    --chart-2: #6f8fe0;
+    --chart-3: #3f5591;
+    --chart-4: #e8cf3a;
+    --chart-5: #98a3ba;
+    --sidebar: #121a2f;
+    --sidebar-foreground: #e8ecf4;
+    --sidebar-primary: var(--tinta);
+    --sidebar-primary-foreground: #0e1630;
+    --sidebar-accent: #1e2942;
+    --sidebar-accent-foreground: #dce6ff;
+    --sidebar-border: #26324f;
+    --sidebar-ring: #6f8fe0;
 }
 
 @layer base {
@@ -139,5 +157,51 @@
 
     body {
         @apply bg-background text-foreground;
+        font-feature-settings: 'tnum' 0;
+    }
+
+    /* Horários alinhados nas listas e na agenda */
+    time,
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+@layer components {
+    /* Traço de marca-texto, um pouco torto, como feito à mão */
+    .marca-texto {
+        background: linear-gradient(
+            100deg,
+            transparent 2%,
+            var(--marca-texto) 4%,
+            var(--marca-texto) 96%,
+            transparent 98%
+        );
+        background-size: 100% 70%;
+        background-position: 0 70%;
+        background-repeat: no-repeat;
+        box-decoration-break: clone;
+        /* Texto escuro no amarelo, nos dois temas */
+        color: #1c2230;
+    }
+
+    /* Texto que aparece como se estivesse sendo escrito, da esquerda para a direita */
+    .escrita {
+        animation: escrever 0.7s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .escrita {
+            animation: none;
+        }
+    }
+}
+
+@keyframes escrever {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
     }
 }
