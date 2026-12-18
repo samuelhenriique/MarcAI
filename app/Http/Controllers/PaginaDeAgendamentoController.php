@@ -12,6 +12,8 @@ use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\AgendarHorario;
+use App\Services\Assistente\AssistenteDeAgendamento;
+use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
@@ -32,13 +34,13 @@ class PaginaDeAgendamentoController extends Controller
     use MontaOpcoesDeAgendamento;
 
     /** Chave da sessão com o agendamento recém-criado, para a tela de confirmação. */
-    private const SESSAO_AGENDAMENTO = 'agendamento_recem_criado';
+    public const SESSAO_AGENDAMENTO = 'agendamento_recem_criado';
 
     /**
      * Fluxo em uma página só. A escolha fica na URL (?servico=&profissional=&data=),
      * e a página recarrega só os horários quando ela muda.
      */
-    public function show(Request $request, Negocio $negocio, HorariosLivres $horariosLivres): Response
+    public function show(Request $request, Negocio $negocio, HorariosLivres $horariosLivres, AssistenteDeAgendamento $assistente): Response
     {
         $servicos = $this->servicosAgendaveis($negocio);
         $servico = $servicos->firstWhere('id', $request->integer('servico'));
@@ -51,7 +53,11 @@ class PaginaDeAgendamentoController extends Controller
         $ultimoDia = $hoje->addDays($negocio->limite_dias_futuro);
         $data = $this->dataValida($request->string('data')->toString(), $hoje, $ultimoDia);
 
+        $contextoDoChat = new Contexto($negocio);
+
         return Inertia::render('publico/agendar', [
+            // Chat com IA: só aparece com a chave da API configurada
+            'assistente' => $assistente->disponivel() ? $assistente->conversaAtual($contextoDoChat) : null,
             'negocio' => $negocio->only(['nome', 'slug', 'telefone']),
             'servicos' => $servicos->map(fn (Servico $servico) => [
                 'id' => $servico->id,

@@ -2,7 +2,7 @@
 
 Agenda inteligente para pequenos negócios, como salões, barbearias, clínicas e estúdios. O cliente marca um horário pelo site ou conversando com um assistente de IA. O negócio recebe tudo organizado, com lembretes automáticos, sincronização com o Google Calendar e cobrança de sinal.
 
-> Status: em desenvolvimento, na etapa 1 (Base). O andamento de cada etapa está em [Etapas](#etapas).
+> Status: em desenvolvimento, na etapa 5 (Assistente de IA). O andamento de cada etapa está em [Etapas](#etapas).
 
 ## Objetivo
 
@@ -40,14 +40,14 @@ As regras de como o sistema deve se comportar, e as decisões ainda em aberto, f
 
 ## Stack
 
-| Camada            | Tecnologia                                          |
-| ----------------- | --------------------------------------------------- |
-| Back-end          | PHP 8.3+, Laravel                                   |
-| Front-end         | React, TypeScript, Inertia.js, Tailwind CSS         |
-| Banco de dados    | PostgreSQL                                          |
-| Filas e agendador | Laravel Queue (driver database) e Laravel Scheduler |
-| Testes            | Pest (back-end)                                     |
-| IA                | API da OpenAI ou da Anthropic, com tool calling     |
+| Camada            | Tecnologia                                            |
+| ----------------- | ----------------------------------------------------- |
+| Back-end          | PHP 8.3+, Laravel                                     |
+| Front-end         | React, TypeScript, Inertia.js, Tailwind CSS           |
+| Banco de dados    | PostgreSQL                                            |
+| Filas e agendador | Laravel Queue (driver database) e Laravel Scheduler   |
+| Testes            | Pest (back-end)                                       |
+| IA                | API da Anthropic (Claude Haiku 5.5), com tool calling |
 
 ## Integrações
 
@@ -87,8 +87,8 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Link por e-mail para o cliente cancelar ou remarcar
 - [x] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [x] **3. Google Calendar**: cada profissional conecta a própria agenda; os agendamentos viram eventos e os ocupados do Google bloqueiam horários
-- [ ] **4. Pagamento** (em andamento): sinal opcional por serviço, pago pelo Mercado Pago em modo de teste, com reserva de 30 minutos, webhook e reembolso ao cancelar
-- [ ] **5. Assistente de IA**: chat com tool calling (consultar horários, criar, cancelar e reagendar) e confirmação antes de qualquer ação
+- [x] **4. Pagamento**: sinal opcional por serviço, pago pelo Mercado Pago em modo de teste, com reserva de 30 minutos, webhook e reembolso ao cancelar
+- [ ] **5. Assistente de IA** (em andamento): chat com tool calling na página pública e no link do agendamento (consultar horários, agendar, cancelar e remarcar), com confirmação por botão antes de qualquer ação
 - [ ] **6. Publicação**: testes automatizados no GitHub Actions, deploy e uma versão de demonstração
 
 ## Decisões
@@ -98,7 +98,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
 | Negócios       | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio. |
 | Cliente final  | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2.                         |
 | Painel         | Donos e profissionais entram com e-mail e senha.                                                                                                                             |
-| Provedor de IA | Escolhido na etapa 5. O código fica isolado atrás de uma interface para permitir a troca.                                                                                    |
+| Provedor de IA | Claude Haiku 5.5, pela API da Anthropic. O código fica isolado atrás da interface `ModeloDeLinguagem` para permitir a troca.                                                 |
 | Hospedagem     | Escolhida na etapa 6.                                                                                                                                                        |
 
 ## Fluxo de trabalho
@@ -165,3 +165,13 @@ Cada serviço pode cobrar um sinal (em **Serviços → Editar**). O cliente paga
 4. O agendador (`composer run dev` já roda) cancela as reservas sem pagamento depois de 30 minutos, e a fila manda os e-mails e os reembolsos.
 
 No ambiente local o Mercado Pago não consegue chamar o webhook, mas não faz falta: o pagamento é conferido na volta do checkout e antes de a reserva vencer. Num servidor com `https`, cadastre `https://SEU-DOMINIO/mercadopago/webhook` em **Webhooks** (evento **Pagamentos**) e copie a **assinatura secreta** para `MERCADOPAGO_WEBHOOK_SECRET`.
+
+### Assistente de IA
+
+O chat “Prefere conversar?” aparece na página pública e no link do agendamento quando há uma chave da API da Anthropic. Para ligar:
+
+1. Em [platform.claude.com](https://platform.claude.com), entre (ou crie a conta) e, em **API Keys**, crie uma chave.
+2. Coloque a chave em `ANTHROPIC_API_KEY` no `.env`. Sem ela, o chat simplesmente não aparece.
+3. O modelo é o Claude Haiku 5.5 (`claude-haiku-5-5`); dá para trocar com `ANTHROPIC_MODELO`. Cada conversa custa frações de centavo, e há limite de mensagens por conversa e por minuto.
+
+O assistente só consulta e propõe: agendar, remarcar e cancelar acontecem quando o cliente toca em **Confirmar**, pelas mesmas regras do formulário.

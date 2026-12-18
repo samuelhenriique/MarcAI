@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\BloqueioController;
 use App\Http\Controllers\GerenciarAgendamentoController;
 use App\Http\Controllers\HorarioAtendimentoController;
@@ -21,6 +22,13 @@ Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
         ->middleware('throttle:10,1')
         ->name('agendar');
     Route::get('agendado', [PaginaDeAgendamentoController::class, 'confirmacao'])->name('confirmacao');
+
+    // Chat de agendamento com IA
+    Route::middleware('throttle:20,1')->prefix('assistente')->name('assistente.')->group(function () {
+        Route::post('/', [AssistenteController::class, 'enviarNaPagina'])->name('enviar');
+        Route::post('confirmar', [AssistenteController::class, 'confirmarNaPagina'])->name('confirmar');
+        Route::post('recomecar', [AssistenteController::class, 'recomecarNaPagina'])->name('recomecar');
+    });
 });
 
 // Mensagens do bot do Telegram (quando o webhook está ativo)
@@ -42,6 +50,10 @@ Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->whe
     Route::post('pagar', [PagamentoDoSinalController::class, 'pagar'])->name('pagar');
     // Volta do checkout do Mercado Pago
     Route::get('pagamento', [PagamentoDoSinalController::class, 'retorno'])->name('pagamento');
+    // Chat com IA para cancelar ou remarcar este agendamento
+    Route::post('assistente', [AssistenteController::class, 'enviarPeloLink'])->name('assistente.enviar');
+    Route::post('assistente/confirmar', [AssistenteController::class, 'confirmarPeloLink'])->name('assistente.confirmar');
+    Route::post('assistente/recomecar', [AssistenteController::class, 'recomecarPeloLink'])->name('assistente.recomecar');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

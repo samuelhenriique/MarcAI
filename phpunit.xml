@@ -28,6 +28,7 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="ANTHROPIC_API_KEY" value=""/>
         <env name="MERCADOPAGO_ACCESS_TOKEN" value=""/>
         <env name="MERCADOPAGO_WEBHOOK_SECRET" value=""/>
         <env name="GOOGLE_CLIENT_ID" value=""/>
