@@ -1,6 +1,7 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     CheckCheck,
+    CreditCard,
     ChevronLeft,
     ChevronRight,
     ExternalLink,
@@ -45,6 +46,8 @@ type Agendamento = {
     cliente: { nome: string; email: string; telefone: string };
     /** O cliente confirmou pelo lembrete do Telegram */
     presenca_confirmada: boolean;
+    /** Situação do sinal, quando o serviço cobra um */
+    sinal: { status: string; rotulo: string } | null;
     /** Só o dono, e só antes do horário */
     pode_cancelar: boolean;
 };
@@ -331,6 +334,22 @@ function ListaDoDia({
                             {mostrarProfissional &&
                                 ` · ${agendamento.profissional}`}
                         </p>
+                        {agendamento.sinal &&
+                            (agendamento.status !== 'cancelado' ||
+                                agendamento.sinal.status === 'reembolsado') && (
+                                <p
+                                    className={
+                                        'mt-0.5 flex items-center gap-1 text-xs ' +
+                                        (agendamento.sinal.status === 'aprovado'
+                                            ? 'text-green-700 dark:text-green-500'
+                                            : 'text-amber-700 dark:text-amber-500')
+                                    }
+                                    data-test="sinal"
+                                >
+                                    <CreditCard className="size-3.5" />
+                                    {agendamento.sinal.rotulo}
+                                </p>
+                            )}
                         {agendamento.presenca_confirmada &&
                             agendamento.status !== 'cancelado' && (
                                 <p className="mt-0.5 flex items-center gap-1 text-xs text-green-700 dark:text-green-500">

@@ -159,7 +159,7 @@ Esta é a regra mais importante de segurança do sistema.
 **Agendamento**
 
 - [Implementada] O agendamento feito pela página pública já nasce **confirmado**.
-- [Implementada] **Status**: `pendente`, `confirmado`, `cancelado`, `concluido` e `faltou`. **Só `cancelado` libera o horário.**
+- [Implementada] **Status**: `pendente` (esperando o sinal, seção 12), `confirmado`, `cancelado`, `concluido` e `faltou`. **Só `cancelado` libera o horário.**
 - [Implementada] **Nunca pode haver dois agendamentos ativos sobrepostos para o mesmo profissional**, nem se dois clientes confirmarem ao mesmo tempo. São três proteções:
     1. o pedido trava a agenda do profissional (ou dos profissionais, em "qualquer profissional") até terminar;
     2. com a agenda travada, os horários livres são calculados de novo e o horário escolhido precisa continuar livre;
@@ -206,7 +206,7 @@ Esta é a regra mais importante de segurança do sistema.
 
 **Lembretes**
 
-- [Implementada] **24 horas antes**, com os botões **Confirmar presença** e **Cancelar**, e **2 horas antes**, só o aviso. Só para agendamentos `pendente` ou `confirmado` de clientes com Telegram.
+- [Implementada] **24 horas antes**, com os botões **Confirmar presença** e **Cancelar**, e **2 horas antes**, só o aviso. Só para agendamentos `confirmado` de clientes com Telegram (quem ainda não pagou o sinal não recebe).
 - [Implementada] Cada lembrete sai **uma vez só**: o comando `lembretes:enviar` roda a cada 5 minutos pelo agendador, marca o lembrete como enviado e coloca o envio na fila.
 - [Implementada] Quem marca em cima da hora não recebe os lembretes cuja hora já passou (marcando para daqui a 3 horas, não vem o de 24 horas). Ao **remarcar**, os lembretes e a presença confirmada voltam a valer para o horário novo.
 
@@ -248,11 +248,43 @@ Esta é a regra mais importante de segurança do sistema.
 
 ---
 
-## 12. Etapas futuras (resumo)
+## 12. Pagamento do sinal (#20)
+
+**Sinal**
+
+- [Implementada] O sinal é **opcional e definido em cada serviço**, em reais: no mínimo R$ 1,00 e no máximo o preço do serviço. Sem sinal, o agendamento é confirmado na hora, como antes.
+- [Implementada] O pagamento é pelo **Mercado Pago** (Checkout Pro), com **uma conta só**, configurada no `.env`, para todos os negócios. Neste projeto, com credenciais de teste.
+- [Implementada] Sem o Mercado Pago configurado, nenhum sinal é cobrado (o valor fica salvo no serviço).
+
+**Reserva**
+
+- [Implementada] Com sinal, o agendamento nasce **`pendente`** e o horário fica **reservado por 30 minutos**. O cliente vai direto para o link do agendamento (seção do link), onde paga.
+- [Implementada] A confirmação por e-mail e o evento no Google Calendar só saem quando o pagamento é **aprovado**; aí o agendamento vira `confirmado`. Pendentes de sinal não recebem lembrete do Telegram.
+- [Implementada] Sem pagamento aprovado em 30 minutos, o agendamento é **cancelado**, o horário volta a ficar livre e o cliente recebe um e-mail avisando. Um comando do agendador confere isso a cada minuto.
+- [Implementada] Boleto não é aceito (leva dias para compensar) e o pagamento é à vista.
+
+**Aprovação**
+
+- [Implementada] O status do pagamento é **sempre consultado na API do Mercado Pago**. A notificação (webhook) só diz qual pagamento mudou, e o status que vem na URL de volta do checkout é ignorado.
+- [Implementada] A notificação precisa da **assinatura** (`x-signature`) válida, feita com a chave secreta do webhook.
+- [Implementada] Além da notificação, o pagamento é conferido na **volta do checkout** e **antes de cancelar** uma reserva vencida. Assim funciona também sem webhook (no ambiente local).
+- [Implementada] Só vale um pagamento aprovado, em reais, com pelo menos o valor do sinal. Notificações repetidas não confirmam duas vezes.
+
+**Reembolso**
+
+- [Implementada] Cancelou depois de pagar: o sinal é **devolvido** pelo Mercado Pago. Vale para o cliente (pelo link ou pelo bot, que só cancelam dentro do prazo do negócio) e para o dono, pelo painel.
+- [Implementada] Pagamento aprovado **depois** de a reserva vencer (ou de cancelar) também é devolvido: o horário pode já ser de outra pessoa.
+- [Implementada] O reembolso vai pela fila, com novas tentativas se o Mercado Pago falhar, e nunca devolve duas vezes. Devoluções feitas direto no Mercado Pago também aparecem no MarcAI.
+- [Implementada] A agenda do painel mostra "Aguardando sinal", "Sinal pago" ou "Sinal devolvido".
+
+> No código: tabela `pagamentos`, `App\Services\MercadoPago` (`MercadoPago` e `AtualizarPagamento`), o job `ReembolsarSinal`, o comando `pagamentos:expirar` e os controllers `PagamentoDoSinalController` e `MercadoPagoWebhookController`.
+
+---
+
+## 13. Etapas futuras (resumo)
 
 Estas regras serão detalhadas quando cada etapa começar.
 
-- **Pagamento (etapa 4)**: o negócio pode cobrar um sinal pelo Mercado Pago. O status do agendamento muda quando o webhook confirma o pagamento.
 - **Assistente de IA (etapa 5)**: o cliente agenda conversando. A IA **nunca cria, cancela ou reagenda sem confirmação explícita do cliente**.
 
 ---

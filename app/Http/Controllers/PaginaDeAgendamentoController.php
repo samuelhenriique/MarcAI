@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StatusAgendamento;
 use App\Exceptions\HorarioIndisponivel;
 use App\Http\Controllers\Concerns\MontaOpcoesDeAgendamento;
 use App\Http\Requests\AgendarRequest;
@@ -58,6 +59,8 @@ class PaginaDeAgendamentoController extends Controller
                 'descricao' => $servico->descricao,
                 'duracao_minutos' => $servico->duracao_minutos,
                 'preco_centavos' => $servico->preco_centavos,
+                // 0 quando não cobra (ou o Mercado Pago não está configurado)
+                'sinal_centavos' => $servico->cobraSinal() ? $servico->sinal_centavos : 0,
             ])->values(),
             'profissionais' => $profissionais->map(fn (Profissional $profissional) => [
                 'id' => $profissional->id,
@@ -88,6 +91,11 @@ class PaginaDeAgendamentoController extends Controller
             );
         } catch (HorarioIndisponivel $erro) {
             throw ValidationException::withMessages(['inicio' => $erro->getMessage()]);
+        }
+
+        // Com sinal, o cliente vai para o link do agendamento, onde paga (e pode voltar depois)
+        if ($agendamento->status === StatusAgendamento::Pendente) {
+            return to_route('gerenciar.show', $agendamento->token)->with('aviso', 'reservado');
         }
 
         return to_route('publico.confirmacao', $negocio)

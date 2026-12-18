@@ -86,8 +86,8 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
     - [x] Página pública de agendamento e agenda do painel
     - [x] Link por e-mail para o cliente cancelar ou remarcar
 - [x] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
-- [ ] **3. Google Calendar** (em andamento): cada profissional conecta a própria agenda; os agendamentos viram eventos e os ocupados do Google bloqueiam horários
-- [ ] **4. Pagamento**: sinal via Mercado Pago em modo de teste, com webhook atualizando o status do agendamento
+- [x] **3. Google Calendar**: cada profissional conecta a própria agenda; os agendamentos viram eventos e os ocupados do Google bloqueiam horários
+- [ ] **4. Pagamento** (em andamento): sinal opcional por serviço, pago pelo Mercado Pago em modo de teste, com reserva de 30 minutos, webhook e reembolso ao cancelar
 - [ ] **5. Assistente de IA**: chat com tool calling (consultar horários, criar, cancelar e reagendar) e confirmação antes de qualquer ação
 - [ ] **6. Publicação**: testes automatizados no GitHub Actions, deploy e uma versão de demonstração
 
@@ -154,3 +154,14 @@ Cada usuário do painel conecta a própria agenda em **Configurações → Googl
 4. No `.env`, preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
 
 Os eventos vão pela fila (o `composer run dev` já roda o worker). Enquanto o app estiver em modo de teste no Google, só os usuários de teste conseguem conectar.
+
+### Pagamento do sinal
+
+Cada serviço pode cobrar um sinal (em **Serviços → Editar**). O cliente paga pelo Mercado Pago e o agendamento é confirmado quando o pagamento é aprovado. Para testar:
+
+1. Em [mercadopago.com.br/developers](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação do tipo **Checkout Pro**.
+2. Em **Credenciais de teste**, copie o **Access Token** para `MERCADOPAGO_ACCESS_TOKEN` no `.env`.
+3. Para pagar, use as **contas de teste** e os **cartões de teste** da documentação do Mercado Pago (nada é cobrado de verdade).
+4. O agendador (`composer run dev` já roda) cancela as reservas sem pagamento depois de 30 minutos, e a fila manda os e-mails e os reembolsos.
+
+No ambiente local o Mercado Pago não consegue chamar o webhook, mas não faz falta: o pagamento é conferido na volta do checkout e antes de a reserva vencer. Num servidor com `https`, cadastre `https://SEU-DOMINIO/mercadopago/webhook` em **Webhooks** (evento **Pagamentos**) e copie a **assinatura secreta** para `MERCADOPAGO_WEBHOOK_SECRET`.

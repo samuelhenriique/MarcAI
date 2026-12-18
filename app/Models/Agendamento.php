@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -42,6 +43,7 @@ use Illuminate\Support\Str;
  * @property-read Profissional $profissional
  * @property-read Servico $servico
  * @property-read Cliente $cliente
+ * @property-read Pagamento|null $pagamento
  */
 #[Fillable([
     'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status',
@@ -146,6 +148,16 @@ class Agendamento extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    /**
+     * O sinal, quando o serviço cobra um.
+     *
+     * @return HasOne<Pagamento, $this>
+     */
+    public function pagamento(): HasOne
+    {
+        return $this->hasOne(Pagamento::class);
     }
 
     /**

@@ -41,7 +41,7 @@ class AgendaController extends Controller
             : ($usuario->profissional->id ?? 0);
 
         $agendamentos = Agendamento::query()
-            ->with(['cliente:id,nome,email,telefone', 'servico:id,nome', 'profissional:id,nome'])
+            ->with(['cliente:id,nome,email,telefone', 'servico:id,nome', 'profissional:id,nome', 'pagamento'])
             ->when($profissionalId !== null, fn (Builder $query) => $query->where('profissional_id', $profissionalId))
             ->where('inicio', '>=', $inicio->utc())
             ->where('inicio', '<', $fim->utc())
@@ -61,6 +61,11 @@ class AgendaController extends Controller
                     'profissional' => $agendamento->profissional->nome,
                     'cliente' => $agendamento->cliente->only(['nome', 'email', 'telefone']),
                     'presenca_confirmada' => $agendamento->presenca_confirmada_em !== null,
+                    // "Aguardando sinal", "Sinal pago" ou "Sinal devolvido"; null sem sinal
+                    'sinal' => $agendamento->pagamento ? [
+                        'status' => $agendamento->pagamento->status->value,
+                        'rotulo' => $agendamento->pagamento->status->rotulo(),
+                    ] : null,
                     'pode_cancelar' => $usuario->ehDono() && $this->podeCancelar($agendamento),
                 ];
             });

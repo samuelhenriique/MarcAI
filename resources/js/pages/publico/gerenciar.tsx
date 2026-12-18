@@ -5,9 +5,13 @@ import {
     CalendarX2,
     CheckCircle2,
     Clock,
+    CreditCard,
+    Info,
+    TriangleAlert,
     UserRound,
 } from 'lucide-react';
 import GerenciarAgendamentoController from '@/actions/App/Http/Controllers/GerenciarAgendamentoController';
+import PagamentoDoSinalController from '@/actions/App/Http/Controllers/PagamentoDoSinalController';
 import InputError from '@/components/input-error';
 import {
     LembretesTelegram,
@@ -49,9 +53,31 @@ type Props = {
     podeAlterar: boolean;
     /** "até 24 horas antes do horário" */
     prazo: string;
-    aviso: 'cancelado' | 'remarcado' | null;
+    sinal: Sinal | null;
+    aviso: Aviso | null;
     telegram: Telegram;
 };
+
+type Sinal = {
+    valor_centavos: number;
+    status:
+        | 'aguardando'
+        | 'aprovado'
+        | 'reembolsado'
+        | 'expirado'
+        | 'cancelado';
+    pode_pagar: boolean;
+    /** "14:30": até quando o horário fica reservado */
+    expira_as: string;
+};
+
+type Aviso =
+    | 'cancelado'
+    | 'remarcado'
+    | 'reservado'
+    | 'pago'
+    | 'pagamento_pendente'
+    | 'erro_no_pagamento';
 
 /**
  * Página do link que o cliente recebe por e-mail: detalhes, cancelar e remarcar.
@@ -62,6 +88,7 @@ export default function Gerenciar({
     agendamento,
     podeAlterar,
     prazo,
+    sinal,
     aviso,
     telegram,
 }: Props) {
@@ -73,17 +100,7 @@ export default function Gerenciar({
 
             <div className="flex min-h-screen items-start justify-center bg-muted/40 px-4 py-10 sm:items-center">
                 <main className="w-full max-w-md rounded-xl border bg-background p-6">
-                    {aviso && (
-                        <div
-                            className="mb-5 flex items-center gap-2 rounded-lg border border-green-600/30 bg-green-600/10 p-3 text-sm"
-                            data-test="aviso"
-                        >
-                            <CheckCircle2 className="size-4 shrink-0 text-green-600 dark:text-green-500" />
-                            {aviso === 'cancelado'
-                                ? 'Agendamento cancelado. Enviamos a confirmação por e-mail.'
-                                : 'Agendamento remarcado. Enviamos os novos dados por e-mail.'}
-                        </div>
-                    )}
+                    {aviso && <MensagemDeAviso aviso={aviso} sinal={sinal} />}
 
                     <div className="flex items-start justify-between gap-3">
                         <div>
@@ -131,6 +148,14 @@ export default function Gerenciar({
                         </div>
                     </dl>
 
+                    {sinal && (
+                        <BlocoDoSinal
+                            sinal={sinal}
+                            token={token}
+                            cancelado={cancelado}
+                        />
+                    )}
+
                     {podeAlterar ? (
                         <>
                             <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -143,7 +168,14 @@ export default function Gerenciar({
                                         Remarcar
                                     </Link>
                                 </Button>
-                                <CancelarAgendamento token={token} />
+                                <CancelarAgendamento
+                                    token={token}
+                                    sinalPago={
+                                        sinal?.status === 'aprovado'
+                                            ? sinal.valor_centavos
+                                            : null
+                                    }
+                                />
                             </div>
                             <p className="mt-3 text-center text-xs text-muted-foreground">
                                 Dá para cancelar ou remarcar por aqui {prazo}.
@@ -186,7 +218,14 @@ export default function Gerenciar({
     );
 }
 
-function CancelarAgendamento({ token }: { token: string }) {
+function CancelarAgendamento({
+    token,
+    sinalPago,
+}: {
+    token: string;
+    /** Valor do sinal pago, que volta para o cliente. */
+    sinalPago: number | null;
+}) {
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -200,6 +239,8 @@ function CancelarAgendamento({ token }: { token: string }) {
                 <DialogDescription>
                     O horário fica livre para outra pessoa. Se mudar de ideia,
                     será preciso agendar de novo.
+                    {sinalPago !== null &&
+                        ` O sinal de ${formatarPreco(sinalPago)} será devolvido pelo Mercado Pago.`}
                 </DialogDescription>
                 <Form
                     {...GerenciarAgendamentoController.cancelar.form(token)}
@@ -227,5 +268,139 @@ function CancelarAgendamento({ token }: { token: string }) {
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function MensagemDeAviso({
+    aviso,
+    sinal,
+}: {
+    aviso: Aviso;
+    sinal: Sinal | null;
+}) {
+    const mensagens: Record<
+        Aviso,
+        { texto: string; tom: 'ok' | 'info' | 'alerta' }
+    > = {
+        cancelado: {
+            texto: 'Agendamento cancelado. Enviamos a confirmação por e-mail.',
+            tom: 'ok',
+        },
+        remarcado: {
+            texto: 'Agendamento remarcado. Enviamos os novos dados por e-mail.',
+            tom: 'ok',
+        },
+        reservado: {
+            texto: `Horário reservado! Pague o sinal até ${sinal?.expira_as ?? ''} para confirmar.`,
+            tom: 'info',
+        },
+        pago: {
+            texto: 'Sinal pago e agendamento confirmado. Enviamos a confirmação por e-mail.',
+            tom: 'ok',
+        },
+        pagamento_pendente: {
+            texto: 'Ainda não recebemos a aprovação do pagamento. Se você já pagou, pode levar alguns instantes: recarregue a página.',
+            tom: 'alerta',
+        },
+        erro_no_pagamento: {
+            texto: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.',
+            tom: 'alerta',
+        },
+    };
+    const { texto, tom } = mensagens[aviso];
+    const Icone =
+        tom === 'ok' ? CheckCircle2 : tom === 'info' ? Info : TriangleAlert;
+
+    return (
+        <div
+            className={
+                'mb-5 flex items-center gap-2 rounded-lg border p-3 text-sm ' +
+                (tom === 'ok'
+                    ? 'border-green-600/30 bg-green-600/10'
+                    : tom === 'info'
+                      ? 'border-sky-600/30 bg-sky-600/10'
+                      : 'border-amber-500/40 bg-amber-500/10')
+            }
+            data-test="aviso"
+        >
+            <Icone
+                className={
+                    'size-4 shrink-0 ' +
+                    (tom === 'ok'
+                        ? 'text-green-600 dark:text-green-500'
+                        : tom === 'info'
+                          ? 'text-sky-600 dark:text-sky-400'
+                          : 'text-amber-600 dark:text-amber-500')
+                }
+            />
+            {texto}
+        </div>
+    );
+}
+
+/**
+ * O sinal: botão para pagar enquanto a reserva vale, ou a situação do pagamento.
+ */
+function BlocoDoSinal({
+    sinal,
+    token,
+    cancelado,
+}: {
+    sinal: Sinal;
+    token: string;
+    cancelado: boolean;
+}) {
+    const valor = formatarPreco(sinal.valor_centavos);
+
+    if (sinal.pode_pagar) {
+        return (
+            <div className="mt-5 rounded-lg border p-4" data-test="pagar-sinal">
+                <p className="font-medium">Sinal de {valor}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Pague até as {sinal.expira_as} para confirmar o agendamento.
+                    Depois disso, a reserva é cancelada e o horário fica livre.
+                </p>
+                <Form
+                    {...PagamentoDoSinalController.pagar.form(token)}
+                    className="mt-3"
+                >
+                    {({ processing }) => (
+                        <Button
+                            className="w-full"
+                            disabled={processing}
+                            data-test="pagar"
+                        >
+                            <CreditCard />
+                            Pagar com Mercado Pago
+                        </Button>
+                    )}
+                </Form>
+            </div>
+        );
+    }
+
+    const situacao: Record<Sinal['status'], string | null> = {
+        aguardando:
+            'O prazo para pagar o sinal acabou. A reserva será cancelada.',
+        aprovado: `Sinal de ${valor} pago.`,
+        reembolsado: `Sinal de ${valor} devolvido pelo Mercado Pago.`,
+        expirado:
+            'A reserva foi cancelada porque o sinal não foi pago a tempo.',
+        cancelado: null,
+    };
+    const texto = situacao[sinal.status];
+
+    if (!texto || (cancelado && sinal.status === 'aguardando')) {
+        return null;
+    }
+
+    return (
+        <p
+            className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"
+            data-test="situacao-sinal"
+        >
+            <CreditCard className="size-4 shrink-0" />
+            {texto}
+        </p>
     );
 }

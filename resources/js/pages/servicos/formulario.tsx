@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { index } from '@/routes/servicos';
 
 type Props = {
+    /** Sem o Mercado Pago configurado, o sinal fica salvo mas não é cobrado. */
+    mercadoPagoConfigurado: boolean;
     /** null ao cadastrar um serviço novo. */
     servico: {
         id: number;
@@ -16,11 +18,16 @@ type Props = {
         duracao_minutos: number;
         /** Em reais, como o dono digita: "35,50". */
         preco: string;
+        /** Em reais; vazio quando não cobra sinal. */
+        sinal: string;
         ativo: boolean;
     } | null;
 };
 
-export default function FormularioDeServico({ servico }: Props) {
+export default function FormularioDeServico({
+    servico,
+    mercadoPagoConfigurado,
+}: Props) {
     const editando = servico !== null;
     const titulo = editando ? 'Editar serviço' : 'Novo serviço';
     const acao = editando
@@ -120,6 +127,29 @@ export default function FormularioDeServico({ servico }: Props) {
                                         Use 0 para um serviço gratuito.
                                     </p>
                                     <InputError message={errors.preco} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="sinal">
+                                        Sinal (R$, opcional)
+                                    </Label>
+                                    <Input
+                                        id="sinal"
+                                        name="sinal"
+                                        inputMode="decimal"
+                                        defaultValue={servico?.sinal ?? ''}
+                                        placeholder="10,00"
+                                        aria-describedby="sinal-ajuda"
+                                    />
+                                    <p
+                                        id="sinal-ajuda"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        {mercadoPagoConfigurado
+                                            ? 'O cliente paga pelo Mercado Pago para confirmar o agendamento; sem pagamento em 30 minutos, a reserva é cancelada. Deixe em branco para não cobrar.'
+                                            : 'O Mercado Pago ainda não foi configurado neste servidor: o sinal fica salvo, mas só é cobrado depois de configurar (veja o README).'}
+                                    </p>
+                                    <InputError message={errors.sinal} />
                                 </div>
                             </div>
 

@@ -4,6 +4,8 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\BloqueioController;
 use App\Http\Controllers\GerenciarAgendamentoController;
 use App\Http\Controllers\HorarioAtendimentoController;
+use App\Http\Controllers\MercadoPagoWebhookController;
+use App\Http\Controllers\PagamentoDoSinalController;
 use App\Http\Controllers\PaginaDeAgendamentoController;
 use App\Http\Controllers\ProfissionalController;
 use App\Http\Controllers\ServicoController;
@@ -26,12 +28,20 @@ Route::post('telegram/webhook', TelegramWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('telegram.webhook');
 
+// Notificações de pagamento do Mercado Pago
+Route::post('mercadopago/webhook', MercadoPagoWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('mercadopago.webhook');
+
 // Link do e-mail do cliente: ver, cancelar e remarcar sem login
 Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
     Route::get('/', [GerenciarAgendamentoController::class, 'show'])->name('show');
     Route::post('cancelar', [GerenciarAgendamentoController::class, 'cancelar'])->name('cancelar');
     Route::get('remarcar', [GerenciarAgendamentoController::class, 'remarcar'])->name('remarcar');
     Route::post('remarcar', [GerenciarAgendamentoController::class, 'salvarRemarcacao'])->name('salvarRemarcacao');
+    Route::post('pagar', [PagamentoDoSinalController::class, 'pagar'])->name('pagar');
+    // Volta do checkout do Mercado Pago
+    Route::get('pagamento', [PagamentoDoSinalController::class, 'retorno'])->name('pagamento');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
