@@ -1,8 +1,13 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { CalendarDays, Clock, Phone, UserRound, Users } from 'lucide-react';
 import { useState } from 'react';
+import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
 import PaginaDeAgendamentoController from '@/actions/App/Http/Controllers/PaginaDeAgendamentoController';
 import InputError from '@/components/input-error';
+import {
+    AssistenteDeAgendamento,
+    type Conversa,
+} from '@/components/publico/assistente-de-agendamento';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -54,6 +59,8 @@ type Props = {
     hoje: string;
     ultimoDia: string;
     horarios: Horario[];
+    /** null quando o assistente de IA não está configurado. */
+    assistente: Conversa | null;
 };
 
 /** Quantos dias aparecem como atalho; os outros ficam no campo de data. */
@@ -71,6 +78,7 @@ export default function Agendar({
     hoje,
     ultimoDia,
     horarios,
+    assistente,
 }: Props) {
     const [horarioEscolhido, setHorarioEscolhido] = useState<Horario | null>(
         null,
@@ -122,6 +130,30 @@ export default function Agendar({
                 </header>
 
                 <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+                    {assistente && servicos.length > 0 && (
+                        <AssistenteDeAgendamento
+                            conversa={assistente}
+                            urls={{
+                                enviar: AssistenteController.enviarNaPagina.url(
+                                    negocio.slug,
+                                ),
+                                confirmar:
+                                    AssistenteController.confirmarNaPagina.url(
+                                        negocio.slug,
+                                    ),
+                                recomecar:
+                                    AssistenteController.recomecarNaPagina.url(
+                                        negocio.slug,
+                                    ),
+                            }}
+                            saudacao={`Oi! Sou o assistente de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário. Se preferir, use o formulário abaixo.`}
+                            sugestoes={[
+                                'Quais serviços vocês fazem?',
+                                'Qual o próximo horário livre?',
+                            ]}
+                        />
+                    )}
+
                     <Etapa numero={1} titulo="Escolha o serviço">
                         {servicos.length === 0 ? (
                             <p className="text-sm text-muted-foreground">

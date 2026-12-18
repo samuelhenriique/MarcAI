@@ -35,6 +35,12 @@ return [
     ],
 
     // Bot do Telegram do MarcAI (um só para todos os negócios). Crie com o @BotFather.
+    // Assistente de agendamento (etapa 5)
+    'anthropic' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'modelo' => env('ANTHROPIC_MODELO', 'claude-haiku-5-5'),
+    ],
+
     'mercadopago' => [
         'access_token' => env('MERCADOPAGO_ACCESS_TOKEN'),
         'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),

@@ -10,9 +10,14 @@ import {
     TriangleAlert,
     UserRound,
 } from 'lucide-react';
+import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
 import GerenciarAgendamentoController from '@/actions/App/Http/Controllers/GerenciarAgendamentoController';
 import PagamentoDoSinalController from '@/actions/App/Http/Controllers/PagamentoDoSinalController';
 import InputError from '@/components/input-error';
+import {
+    AssistenteDeAgendamento,
+    type Conversa,
+} from '@/components/publico/assistente-de-agendamento';
 import {
     LembretesTelegram,
     type Telegram,
@@ -56,6 +61,8 @@ type Props = {
     sinal: Sinal | null;
     aviso: Aviso | null;
     telegram: Telegram;
+    /** null quando o assistente de IA não está configurado. */
+    assistente: Conversa | null;
 };
 
 type Sinal = {
@@ -91,6 +98,7 @@ export default function Gerenciar({
     sinal,
     aviso,
     telegram,
+    assistente,
 }: Props) {
     const cancelado = agendamento.status === 'cancelado';
 
@@ -180,6 +188,33 @@ export default function Gerenciar({
                             <p className="mt-3 text-center text-xs text-muted-foreground">
                                 Dá para cancelar ou remarcar por aqui {prazo}.
                             </p>
+
+                            {assistente && (
+                                <div className="mt-5">
+                                    <AssistenteDeAgendamento
+                                        conversa={assistente}
+                                        urls={{
+                                            enviar: AssistenteController.enviarPeloLink.url(
+                                                token,
+                                            ),
+                                            confirmar:
+                                                AssistenteController.confirmarPeloLink.url(
+                                                    token,
+                                                ),
+                                            recomecar:
+                                                AssistenteController.recomecarPeloLink.url(
+                                                    token,
+                                                ),
+                                        }}
+                                        saudacao={`Oi, ${agendamento.cliente.split(' ')[0]}! Posso remarcar ou cancelar este agendamento para você. É só dizer o que precisa.`}
+                                        sugestoes={[
+                                            'Quero remarcar',
+                                            'Quais horários tem na próxima semana?',
+                                            'Quero cancelar',
+                                        ]}
+                                    />
+                                </div>
+                            )}
                         </>
                     ) : (
                         <p className="mt-5 text-sm text-muted-foreground">

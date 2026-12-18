@@ -281,11 +281,37 @@ Esta é a regra mais importante de segurança do sistema.
 
 ---
 
-## 13. Etapas futuras (resumo)
+## 13. Assistente de agendamento com IA (#22)
+
+**Onde aparece**
+
+- [Implementada] Na **página pública** do negócio, acima do formulário: o cliente pergunta serviços, preços e horários livres, e o assistente propõe um agendamento.
+- [Implementada] No **link do agendamento**: o assistente propõe **remarcar** (mesmo serviço, outro dia, horário ou profissional) ou **cancelar** aquele agendamento, só enquanto o cliente ainda pode alterar (prazo da seção 9).
+- [Implementada] A identidade vem **só do link**. Pela página pública o assistente não vê nem altera agendamentos de ninguém; para remarcar ou cancelar, o cliente usa o link que recebeu por e-mail.
+- [Implementada] Usa o **Claude Haiku 5.5** pela API da Anthropic, com a chave `ANTHROPIC_API_KEY` no `.env` (uma conta para todos os negócios). Sem a chave, o chat não aparece e o formulário funciona como antes.
+
+**Confirmação**
+
+- [Implementada] A IA **nunca cria, cancela ou remarca sozinha**. Ela consulta à vontade (serviços, horários livres) e, quando tem tudo, monta uma **proposta**: um resumo com um botão "Confirmar". Só o botão executa.
+- [Implementada] A proposta já é conferida ao ser montada (horário livre agora, dados do cliente válidos) e de novo ao confirmar, pelas **mesmas regras do formulário**: horário livre com trava, antecedência, limite de dias, prazo de alteração e sinal. Se o horário foi tomado nesse meio-tempo, o cliente é avisado e nada é feito.
+- [Implementada] Uma mensagem nova descarta a proposta anterior. Depois de confirmar, a conversa recomeça.
+- [Implementada] Com sinal, confirmar leva ao link para pagar, como no formulário (seção 12).
+
+**Conversa**
+
+- [Implementada] A conversa fica na **sessão do visitante**, separada por página (cada negócio e cada link têm a sua). O navegador só manda o texto do cliente; o histórico nunca vem dele.
+- [Implementada] Limites para proteger o custo: até **1000 caracteres** por mensagem, **20 mensagens** por conversa (depois, "Recomeçar" ou o formulário) e 20 por minuto. Cada mensagem faz no máximo 6 chamadas ao modelo.
+- [Implementada] Se a API falhar, o cliente é avisado e a mensagem não entra no histórico. Pedidos fora do assunto recebem uma resposta educada.
+
+> No código: `App\Services\Assistente` (`AssistenteDeAgendamento` com o laço da conversa, `Ferramentas`, e `Claude`, atrás da interface `ModeloDeLinguagem`), o `AssistenteController` e o componente `assistente-de-agendamento.tsx`.
+
+---
+
+## 14. Etapas futuras (resumo)
 
 Estas regras serão detalhadas quando cada etapa começar.
 
-- **Assistente de IA (etapa 5)**: o cliente agenda conversando. A IA **nunca cria, cancela ou reagenda sem confirmação explícita do cliente**.
+- **Publicação (etapa 6)**: testes no GitHub Actions, deploy e uma versão de demonstração.
 
 ---
 

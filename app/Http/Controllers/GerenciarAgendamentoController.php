@@ -13,6 +13,8 @@ use App\Models\Pagamento;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Services\AgendarHorario;
+use App\Services\Assistente\AssistenteDeAgendamento;
+use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
@@ -33,7 +35,7 @@ class GerenciarAgendamentoController extends Controller
 {
     use MontaOpcoesDeAgendamento;
 
-    public function show(Request $request, string $token, Telegram $telegram): Response
+    public function show(Request $request, string $token, Telegram $telegram, AssistenteDeAgendamento $assistente): Response
     {
         $agendamento = $this->encontrar($token);
         $negocio = $agendamento->negocio;
@@ -68,6 +70,8 @@ class GerenciarAgendamentoController extends Controller
                 'link' => $telegram->linkParaVincular($token),
                 'ativo' => $agendamento->cliente->temTelegram(),
             ],
+            // Chat com IA para cancelar ou remarcar, com a chave da API configurada
+            'assistente' => $assistente->disponivel() ? $assistente->conversaAtual(new Contexto($negocio, $agendamento)) : null,
             // "cancelado", "remarcado", "reservado", "pago", "pagamento_pendente" ou "erro_no_pagamento"
             'aviso' => $request->session()->get('aviso'),
         ]);
