@@ -1,9 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
-    BookOpen,
     CalendarDays,
     CalendarOff,
-    FolderGit2,
+    ExternalLink,
     LayoutGrid,
     Tag,
     Users,
@@ -25,12 +24,13 @@ import { dashboard } from '@/routes';
 import { index as agenda } from '@/routes/agenda';
 import { index as bloqueios } from '@/routes/bloqueios';
 import { index as profissionais } from '@/routes/profissionais';
+import * as publico from '@/routes/publico';
 import { index as servicos } from '@/routes/servicos';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: 'Início',
         href: dashboard(),
         icon: LayoutGrid,
     },
@@ -56,20 +56,20 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { negocio } = usePage().props.auth;
+
+    // A página que o dono divulga para os clientes
+    const footerNavItems: NavItem[] = negocio
+        ? [
+              {
+                  title: 'Página pública',
+                  href: publico.show.url(negocio.slug),
+                  icon: ExternalLink,
+              },
+          ]
+        : [];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
