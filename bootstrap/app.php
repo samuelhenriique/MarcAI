@@ -17,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        // O Telegram não tem token CSRF; o webhook confere o segredo próprio dele
-        $middleware->validateCsrfTokens(except: ['telegram/webhook']);
+        // Telegram e Mercado Pago não mandam token CSRF; cada webhook confere a própria assinatura
+        $middleware->validateCsrfTokens(except: ['telegram/webhook', 'mercadopago/webhook']);
 
         $middleware->web(append: [
             HandleAppearance::class,

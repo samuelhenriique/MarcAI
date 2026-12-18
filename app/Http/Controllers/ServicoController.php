@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SalvarServicoRequest;
 use App\Models\Servico;
+use App\Services\MercadoPago\MercadoPago;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,7 @@ class ServicoController extends Controller
             ->orderBy('nome')
             ->get()
             ->map(fn (Servico $servico) => $servico->only([
-                'id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'ativo',
+                'id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo',
             ]));
 
         return Inertia::render('servicos/index', [
@@ -42,6 +43,7 @@ class ServicoController extends Controller
 
         return Inertia::render('servicos/formulario', [
             'servico' => null,
+            'mercadoPagoConfigurado' => app(MercadoPago::class)->configurado(),
         ]);
     }
 
@@ -59,9 +61,11 @@ class ServicoController extends Controller
         Gate::authorize('update', $servico);
 
         return Inertia::render('servicos/formulario', [
+            'mercadoPagoConfigurado' => app(MercadoPago::class)->configurado(),
             'servico' => [
                 ...$servico->only(['id', 'nome', 'descricao', 'duracao_minutos', 'ativo']),
                 'preco' => $servico->precoParaFormulario(),
+                'sinal' => $servico->sinalParaFormulario(),
             ],
         ]);
     }

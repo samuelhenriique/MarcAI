@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\PertenceAoNegocio;
+use App\Services\MercadoPago\MercadoPago;
 use Database\Factories\ServicoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -26,11 +27,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $descricao
  * @property int $duracao_minutos
  * @property int $preco_centavos
+ * @property int $sinal_centavos
  * @property bool $ativo
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  */
-#[Fillable(['negocio_id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'ativo'])]
+#[Fillable(['negocio_id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo'])]
 class Servico extends Model
 {
     /** @use HasFactory<ServicoFactory> */
@@ -46,11 +48,15 @@ class Servico extends Model
 
     public const PASSO_DA_DURACAO = 5;
 
+    /** Menor sinal aceito, em centavos (o Mercado Pago recusa valores muito baixos). */
+    public const SINAL_MINIMO = 100;
+
     protected $table = 'servicos';
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'ativo' => true,
+        'sinal_centavos' => 0,
     ];
 
     /**
@@ -63,6 +69,7 @@ class Servico extends Model
         return [
             'duracao_minutos' => 'integer',
             'preco_centavos' => 'integer',
+            'sinal_centavos' => 'integer',
             'ativo' => 'boolean',
         ];
     }
@@ -93,7 +100,28 @@ class Servico extends Model
      */
     public function precoParaFormulario(): string
     {
-        return intdiv($this->preco_centavos, 100).','.str_pad((string) ($this->preco_centavos % 100), 2, '0', STR_PAD_LEFT);
+        return self::centavosParaFormulario($this->preco_centavos);
+    }
+
+    /**
+     * Sinal no formato do formulário; vazio quando o serviço não cobra sinal.
+     */
+    public function sinalParaFormulario(): string
+    {
+        return $this->sinal_centavos > 0 ? self::centavosParaFormulario($this->sinal_centavos) : '';
+    }
+
+    /**
+     * Se o cliente paga um sinal ao agendar (só quando o Mercado Pago está configurado).
+     */
+    public function cobraSinal(): bool
+    {
+        return $this->sinal_centavos > 0 && app(MercadoPago::class)->configurado();
+    }
+
+    private static function centavosParaFormulario(int $centavos): string
+    {
+        return intdiv($centavos, 100).','.str_pad((string) ($centavos % 100), 2, '0', STR_PAD_LEFT);
     }
 
     /**

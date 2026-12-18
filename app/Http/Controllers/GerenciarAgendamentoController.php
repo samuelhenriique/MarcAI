@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StatusPagamento;
 use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Exceptions\HorarioIndisponivel;
 use App\Http\Controllers\Concerns\MontaOpcoesDeAgendamento;
 use App\Mail\DescricaoDoPrazo;
 use App\Models\Agendamento;
 use App\Models\Negocio;
+use App\Models\Pagamento;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Services\AgendarHorario;
@@ -35,6 +37,8 @@ class GerenciarAgendamentoController extends Controller
     {
         $agendamento = $this->encontrar($token);
         $negocio = $agendamento->negocio;
+        $pagamento = Pagamento::query()->where('agendamento_id', $agendamento->id)->first();
+        $aguardandoSinal = $pagamento?->status === StatusPagamento::Aguardando;
         $inicio = $agendamento->inicio->setTimezone($negocio->fuso_horario);
 
         return Inertia::render('publico/gerenciar', [
@@ -49,15 +53,22 @@ class GerenciarAgendamentoController extends Controller
                 'preco_centavos' => $agendamento->servico->preco_centavos,
                 'cliente' => $agendamento->cliente->nome,
                 'status' => $agendamento->status->value,
-                'status_rotulo' => $agendamento->status->rotulo(),
+                'status_rotulo' => $aguardandoSinal ? $pagamento->status->rotulo() : $agendamento->status->rotulo(),
             ],
+            'sinal' => $pagamento ? [
+                'valor_centavos' => $pagamento->valor_centavos,
+                'status' => $pagamento->status->value,
+                'pode_pagar' => $pagamento->podeSerPago(),
+                // Até quando o horário fica reservado, no fuso do negócio
+                'expira_as' => $pagamento->expira_em->setTimezone($negocio->fuso_horario)->format('H:i'),
+            ] : null,
             'podeAlterar' => $agendamento->podeSerAlteradoPeloCliente($negocio),
             'prazo' => DescricaoDoPrazo::para($negocio->prazo_alteracao_minutos),
             'telegram' => [
                 'link' => $telegram->linkParaVincular($token),
                 'ativo' => $agendamento->cliente->temTelegram(),
             ],
-            // "cancelado" ou "remarcado", logo depois da ação
+            // "cancelado", "remarcado", "reservado", "pago", "pagamento_pendente" ou "erro_no_pagamento"
             'aviso' => $request->session()->get('aviso'),
         ]);
     }

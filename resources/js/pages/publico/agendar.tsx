@@ -22,6 +22,8 @@ type Servico = {
     descricao: string | null;
     duracao_minutos: number;
     preco_centavos: number;
+    /** 0 quando o serviço não cobra sinal. */
+    sinal_centavos: number;
 };
 
 type Profissional = {
@@ -162,6 +164,14 @@ export default function Agendar({
                                                         item.duracao_minutos,
                                                     )}
                                                 </p>
+                                                {item.sinal_centavos > 0 && (
+                                                    <p className="text-muted-foreground">
+                                                        Sinal{' '}
+                                                        {formatarPreco(
+                                                            item.sinal_centavos,
+                                                        )}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                     </Opcao>
@@ -376,12 +386,32 @@ export default function Agendar({
                                             }
                                         />
 
+                                        {servico &&
+                                            servico.sinal_centavos > 0 && (
+                                                <p
+                                                    className="rounded-lg bg-muted p-3 text-sm"
+                                                    data-test="aviso-sinal"
+                                                >
+                                                    Para confirmar, você paga um
+                                                    sinal de{' '}
+                                                    {formatarPreco(
+                                                        servico.sinal_centavos,
+                                                    )}{' '}
+                                                    pelo Mercado Pago. O horário
+                                                    fica reservado por 30
+                                                    minutos.
+                                                </p>
+                                            )}
+
                                         <Button
                                             size="lg"
                                             disabled={processing}
                                             data-test="confirmar-agendamento"
                                         >
-                                            Confirmar agendamento
+                                            {servico &&
+                                            servico.sinal_centavos > 0
+                                                ? 'Reservar e pagar o sinal'
+                                                : 'Confirmar agendamento'}
                                         </Button>
                                     </>
                                 )}

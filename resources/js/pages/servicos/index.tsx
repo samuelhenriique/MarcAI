@@ -13,6 +13,7 @@ type Servico = {
     descricao: string | null;
     duracao_minutos: number;
     preco_centavos: number;
+    sinal_centavos: number;
     ativo: boolean;
 };
 
@@ -116,6 +117,11 @@ function LinhaDoServico({
                     <span className="font-medium text-foreground">
                         {formatarPreco(servico.preco_centavos)}
                     </span>
+                    {servico.sinal_centavos > 0 && (
+                        <span>
+                            sinal {formatarPreco(servico.sinal_centavos)}
+                        </span>
+                    )}
                 </p>
             </div>
 

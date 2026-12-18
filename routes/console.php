@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Lembretes do Telegram, 24 e 2 horas antes de cada agendamento
 Schedule::command('lembretes:enviar')->everyFiveMinutes()->withoutOverlapping();
+
+// Reservas cujo sinal não foi pago em 30 minutos: cancela e libera o horário
+Schedule::command('pagamentos:expirar')->everyMinute()->withoutOverlapping();

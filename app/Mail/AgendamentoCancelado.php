@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Enums\StatusPagamento;
 use App\Models\Agendamento;
+use App\Models\Pagamento;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -20,6 +22,7 @@ class AgendamentoCancelado extends Mailable implements ShouldQueue
     public function __construct(
         public Agendamento $agendamento,
         public bool $peloNegocio = false,
+        public bool $semSinal = false,
     ) {
         $this->afterCommit();
     }
@@ -27,7 +30,7 @@ class AgendamentoCancelado extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Agendamento cancelado em {$this->agendamento->negocio->nome}",
+            subject: ($this->semSinal ? 'Reserva cancelada em ' : 'Agendamento cancelado em ').$this->agendamento->negocio->nome,
         );
     }
 
@@ -35,12 +38,18 @@ class AgendamentoCancelado extends Mailable implements ShouldQueue
     {
         $negocio = $this->agendamento->carregarDetalhes()->negocio;
         $inicio = $this->agendamento->inicio->setTimezone($negocio->fuso_horario);
+        $pagamento = Pagamento::query()->where('agendamento_id', $this->agendamento->id)->first();
 
         return new Content(
             markdown: 'mail.agendamento-cancelado',
             with: [
                 'negocio' => $negocio,
                 'peloNegocio' => $this->peloNegocio,
+                'semSinal' => $this->semSinal,
+                // O sinal pago volta para o cliente (o reembolso vai pela fila)
+                'sinalDevolvido' => in_array($pagamento?->status, [StatusPagamento::Aprovado, StatusPagamento::Reembolsado], true)
+                    ? 'R$ '.number_format($pagamento->valor_centavos / 100, 2, ',', '.')
+                    : null,
                 'cliente' => $this->agendamento->cliente->nome,
                 'servico' => $this->agendamento->servico->nome,
                 'quando' => $inicio->translatedFormat('l, d \d\e F \à\s H:i'),

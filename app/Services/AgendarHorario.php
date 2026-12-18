@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\StatusAgendamento;
+use App\Enums\StatusPagamento;
 use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Exceptions\HorarioIndisponivel;
+use App\Jobs\ReembolsarSinal;
 use App\Jobs\SincronizarEventoGoogle;
 use App\Mail\AgendamentoCancelado;
 use App\Mail\AgendamentoConfirmado;
@@ -12,6 +14,7 @@ use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\ContaGoogle;
 use App\Models\Negocio;
+use App\Models\Pagamento;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
@@ -50,6 +53,8 @@ final class AgendarHorario
 
         try {
             return DB::transaction(function () use ($negocio, $servico, $profissional, $inicio, $dadosDoCliente) {
+                $cobraSinal = $servico->cobraSinal();
+
                 $profissionalId = $profissional
                     ? $this->confirmarProfissional($servico, $profissional, $inicio)
                     : $this->escolherProfissional($negocio, $servico, $inicio);
@@ -67,9 +72,21 @@ final class AgendarHorario
                     // O banco guarda em UTC
                     'inicio' => $inicio->utc(),
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
-                    'status' => StatusAgendamento::Confirmado,
+                    // Com sinal, o horário fica reservado até o pagamento ser aprovado
+                    'status' => $cobraSinal ? StatusAgendamento::Pendente : StatusAgendamento::Confirmado,
                     ...$this->lembretesJaPassados($inicio),
                 ]);
+
+                if ($cobraSinal) {
+                    // A confirmação (e-mail e Google) só sai quando o sinal for pago
+                    Pagamento::create([
+                        'agendamento_id' => $agendamento->id,
+                        'valor_centavos' => $servico->sinal_centavos,
+                        'expira_em' => now()->addMinutes(Pagamento::MINUTOS_PARA_PAGAR),
+                    ]);
+
+                    return $agendamento;
+                }
 
                 // Vai pela fila, só depois que a transação for gravada
                 Mail::to($cliente->email)->send(new AgendamentoConfirmado($agendamento));
@@ -110,14 +127,16 @@ final class AgendarHorario
                     'profissional_id' => $profissionalId,
                     'inicio' => $inicio->utc(),
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),
-                    'status' => StatusAgendamento::Confirmado,
+                    // O status não muda: quem ainda não pagou o sinal continua pendente
                     // Horário novo: os lembretes voltam a valer e a presença precisa ser confirmada de novo
                     'presenca_confirmada_em' => null,
                     ...$this->lembretesJaPassados($inicio),
                 ]);
 
-                Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual, reagendado: true));
-                $this->sincronizarGoogle($atual);
+                if ($atual->status === StatusAgendamento::Confirmado) {
+                    Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual, reagendado: true));
+                    $this->sincronizarGoogle($atual);
+                }
 
                 return $atual;
             });
@@ -130,19 +149,57 @@ final class AgendarHorario
      * Cancela o agendamento e libera o horário. O cliente recebe um e-mail avisando.
      *
      * @param  bool  $peloNegocio  true quando quem cancela é o dono, pelo painel
+     * @param  bool  $semSinal  true quando a reserva venceu sem o pagamento do sinal
      *
      * @throws AgendamentoNaoPodeSerAlterado se já foi cancelado ou já aconteceu
      */
-    public function cancelar(Agendamento $agendamento, bool $peloNegocio = false): Agendamento
+    public function cancelar(Agendamento $agendamento, bool $peloNegocio = false, bool $semSinal = false): Agendamento
     {
-        return DB::transaction(function () use ($agendamento, $peloNegocio) {
+        return DB::transaction(function () use ($agendamento, $peloNegocio, $semSinal) {
             $atual = $this->travarAgendamento($agendamento);
             $atual->update(['status' => StatusAgendamento::Cancelado]);
 
-            Mail::to($this->emailDoCliente($atual))->send(new AgendamentoCancelado($atual, $peloNegocio));
+            $pagamento = Pagamento::query()->where('agendamento_id', $atual->id)->lockForUpdate()->first();
+
+            if ($pagamento?->status === StatusPagamento::Aguardando) {
+                $pagamento->update(['status' => $semSinal ? StatusPagamento::Expirado : StatusPagamento::Cancelado]);
+            } elseif ($pagamento?->status === StatusPagamento::Aprovado) {
+                // Quem cancela dentro do prazo (ou é cancelado pelo negócio) recebe o sinal de volta
+                ReembolsarSinal::dispatch($pagamento->id);
+            }
+
+            Mail::to($this->emailDoCliente($atual))->send(new AgendamentoCancelado($atual, $peloNegocio, $semSinal));
             $this->sincronizarGoogle($atual);
 
             return $atual;
+        });
+    }
+
+    /**
+     * O sinal foi aprovado: o agendamento pendente vira confirmado, e só agora o cliente
+     * recebe a confirmação por e-mail e o evento vai para o Google.
+     *
+     * Retorna false se o agendamento não está mais pendente (foi cancelado ou a reserva
+     * venceu antes do pagamento chegar).
+     */
+    public function confirmarPagamento(Agendamento $agendamento): bool
+    {
+        return DB::transaction(function () use ($agendamento) {
+            $atual = Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
+                ->whereKey($agendamento->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($atual->status !== StatusAgendamento::Pendente) {
+                return $atual->status === StatusAgendamento::Confirmado;
+            }
+
+            $atual->update(['status' => StatusAgendamento::Confirmado]);
+
+            Mail::to($this->emailDoCliente($atual))->send(new AgendamentoConfirmado($atual));
+            $this->sincronizarGoogle($atual);
+
+            return true;
         });
     }
 

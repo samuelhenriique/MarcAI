@@ -44,7 +44,7 @@ class EnviarLembretes extends Command
     private function separar(string $coluna, \DateTimeInterface $depoisDe, \DateTimeInterface $ate, string $tipo): int
     {
         $ids = Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
-            ->whereIn('status', [StatusAgendamento::Pendente, StatusAgendamento::Confirmado])
+            ->where('status', StatusAgendamento::Confirmado)
             ->whereNull($coluna)
             ->where('inicio', '>', $depoisDe)
             ->where('inicio', '<=', $ate)
