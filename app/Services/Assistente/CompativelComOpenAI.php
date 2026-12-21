@@ -23,6 +23,9 @@ class CompativelComOpenAI implements ModeloDeLinguagem
         'content_filter' => 'refusal',
     ];
 
+    /** Quantas vezes pede de novo quando o modelo erra a chamada de ferramenta. */
+    private const TENTATIVAS = 3;
+
     public function __construct(private readonly string $provedor = 'groq') {}
 
     public function configurado(): bool
@@ -36,24 +39,40 @@ class CompativelComOpenAI implements ModeloDeLinguagem
             throw new AssistenteIndisponivel('O assistente não está configurado.');
         }
 
-        try {
-            $resposta = Http::withToken($this->config('api_key'))
-                ->acceptJson()
-                // O cliente espera na tela: melhor desistir logo do que travar
-                ->timeout(30)
-                ->post(rtrim($this->config('url'), '/').'/chat/completions', [
-                    'model' => $this->config('modelo'),
-                    'max_tokens' => 2000,
-                    'temperature' => 0.3,
-                    'messages' => [['role' => 'system', 'content' => $instrucoes], ...$this->mensagens($mensagens)],
-                    'tools' => array_map($this->ferramenta(...), $ferramentas),
-                    'tool_choice' => 'auto',
-                ])
-                ->throw();
-        } catch (ConnectionException|RequestException $erro) {
-            report($erro);
+        $pedido = [
+            'model' => $this->config('modelo'),
+            'max_tokens' => 2000,
+            'temperature' => 0.3,
+            'messages' => [['role' => 'system', 'content' => $instrucoes], ...$this->mensagens($mensagens)],
+            'tools' => array_map($this->ferramenta(...), $ferramentas),
+            'tool_choice' => 'auto',
+        ];
 
-            throw new AssistenteIndisponivel('O assistente não respondeu.', previous: $erro);
+        for ($tentativa = 1; ; $tentativa++) {
+            try {
+                $resposta = Http::withToken($this->config('api_key'))
+                    ->acceptJson()
+                    // O cliente espera na tela: melhor desistir logo do que travar
+                    ->timeout(30)
+                    ->post(rtrim($this->config('url'), '/').'/chat/completions', $pedido)
+                    ->throw();
+
+                break;
+            } catch (RequestException $erro) {
+                // O modelo chamou uma ferramenta que não existe ou com argumentos inválidos
+                // (o Groq confere e recusa com "tool_use_failed"): costuma acertar de novo
+                if ($erro->response->json('error.code') === 'tool_use_failed' && $tentativa < self::TENTATIVAS) {
+                    continue;
+                }
+
+                report($erro);
+
+                throw new AssistenteIndisponivel('O assistente não respondeu.', previous: $erro);
+            } catch (ConnectionException $erro) {
+                report($erro);
+
+                throw new AssistenteIndisponivel('O assistente não respondeu.', previous: $erro);
+            }
         }
 
         $escolha = $resposta->json('choices.0');

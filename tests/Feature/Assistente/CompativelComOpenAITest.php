@@ -122,3 +122,24 @@ test('o provedor vem do .env: groq ou claude', function () {
     config(['services.assistente.provedor' => 'claude']);
     expect(app(ModeloDeLinguagem::class))->toBeInstanceOf(Claude::class);
 });
+
+test('quando o modelo erra o nome da ferramenta, pede de novo', function () {
+    $recusa = Http::response(['error' => ['message' => "attempted to call tool 'ver_servicios'", 'type' => 'invalid_request_error', 'code' => 'tool_use_failed']], 400);
+
+    Http::fake(['api.groq.com/*' => Http::sequence()->pushResponse($recusa)->push(respostaDoGroq(['content' => 'Fazemos corte e barba.'], 'stop'))]);
+
+    $resposta = (new CompativelComOpenAI)->responder('Instruções', [['role' => 'user', 'content' => 'Oi']], []);
+
+    expect($resposta->texto())->toBe('Fazemos corte e barba.');
+    Http::assertSentCount(2);
+});
+
+test('se o modelo errar a ferramenta 3 vezes seguidas, o assistente fica indisponível', function () {
+    $recusa = Http::response(['error' => ['message' => 'tool call validation failed', 'code' => 'tool_use_failed']], 400);
+
+    Http::fake(['api.groq.com/*' => Http::sequence()->pushResponse($recusa)->pushResponse($recusa)->pushResponse($recusa)]);
+
+    expect(fn () => (new CompativelComOpenAI)->responder('Instruções', [['role' => 'user', 'content' => 'Oi']], []))
+        ->toThrow(AssistenteIndisponivel::class);
+    Http::assertSentCount(3);
+});
