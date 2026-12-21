@@ -10,6 +10,9 @@ import { create, edit, index } from '@/routes/servicos';
 type Servico = {
     id: number;
     nome: string;
+    categoria: string | null;
+    componentes: number[] | null;
+    destaque: boolean;
     descricao: string | null;
     duracao_minutos: number;
     preco_centavos: number;
@@ -66,6 +69,11 @@ export default function Servicos({ servicos, podeGerenciar }: Props) {
                                 key={servico.id}
                                 servico={servico}
                                 podeGerenciar={podeGerenciar}
+                                inativosNoCombo={servicos.filter(
+                                    (outro) =>
+                                        !outro.ativo &&
+                                        servico.componentes?.includes(outro.id),
+                                )}
                             />
                         ))}
                     </ul>
@@ -78,9 +86,12 @@ export default function Servicos({ servicos, podeGerenciar }: Props) {
 function LinhaDoServico({
     servico,
     podeGerenciar,
+    inativosNoCombo,
 }: {
     servico: Servico;
     podeGerenciar: boolean;
+    /** Serviços desativados que fazem parte deste combo. */
+    inativosNoCombo: Servico[];
 }) {
     const acaoDoStatus = servico.ativo
         ? ServicoController.desativar
@@ -100,8 +111,26 @@ function LinhaDoServico({
             >
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{servico.nome}</span>
+                    <span className="text-xs text-muted-foreground">
+                        {[
+                            servico.categoria,
+                            servico.destaque && 'Destaque',
+                            servico.componentes && 'Combo',
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </span>
                     {!servico.ativo && (
                         <Badge variant="secondary">Desativado</Badge>
+                    )}
+                    {servico.ativo && inativosNoCombo.length > 0 && (
+                        <Badge
+                            variant="outline"
+                            className="border-amber-500/60 text-amber-700 dark:text-amber-400"
+                            title={`Desativado: ${inativosNoCombo.map((s) => s.nome).join(', ')}. O combo continua à venda.`}
+                        >
+                            Combo com serviço desativado
+                        </Badge>
                     )}
                 </div>
                 {servico.descricao && (

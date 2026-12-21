@@ -30,6 +30,30 @@ test('a página do negócio aparece para o dono', function () {
             ->where('podeEditar', true));
 });
 
+test('publica e remove endereço e expediente sem expor ou apagar outras configurações', function () {
+    $dono = Usuario::factory()->create();
+    $config = ['privada' => 'interno', 'pagina_publica' => ['cor' => '#123456']];
+    $dono->negocio->update(['configuracoes' => $config]);
+    $info = ['endereco' => 'Rua Um, 45, Centro', 'horario_funcionamento' => "Seg a sex, 9h às 18h\nSábado, 9h às 12h"];
+    $this->actingAs($dono)->patch(route('negocio.update'), dadosValidosDoNegocio($info))->assertSessionHasNoErrors();
+    expect($dono->negocio->fresh()->informacoesPublicas())->toBe($info);
+    $dono->unsetRelation('negocio');
+    $this->get(route('negocio.edit'))->assertInertia(fn ($page) => $page
+        ->where('negocio.endereco', $info['endereco'])
+        ->where('negocio.horario_funcionamento', $info['horario_funcionamento']));
+    $url = route('publico.show', 'studio-bella');
+    $this->get($url)->assertInertia(fn ($page) => $page
+        ->where('negocio.endereco', $info['endereco'])
+        ->where('negocio.horario_funcionamento', $info['horario_funcionamento'])
+        ->where('negocio.cor', '#123456')
+        ->missing('negocio.configuracoes'));
+    $this->patch(route('negocio.update'), dadosValidosDoNegocio(['endereco' => '', 'horario_funcionamento' => '']))->assertSessionHasNoErrors();
+    $this->get($url)->assertInertia(fn ($page) => $page
+        ->where('negocio.endereco', null)
+        ->where('negocio.horario_funcionamento', null));
+    expect($dono->negocio->fresh()->configuracoes)->toMatchArray($config);
+});
+
 test('o dono atualiza os dados do negócio', function () {
     $dono = Usuario::factory()->create();
 
@@ -84,6 +108,8 @@ test('as regras de agenda só aceitam os valores permitidos', function (string $
     'intervalo fora da lista' => ['intervalo_horarios_minutos', 7],
     'prazo fora da lista' => ['prazo_alteracao_minutos', 90],
     'prazo vazio' => ['prazo_alteracao_minutos', ''],
+    'endereço longo' => ['endereco', str_repeat('x', 256)],
+    'expediente inválido' => ['horario_funcionamento', ['x']],
 ]);
 
 test('o profissional vê os dados mas não pode alterar', function () {

@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Servico;
+use App\Services\SelecaoServicos;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 /**
  * Cadastro e edição de um serviço.
@@ -26,6 +28,10 @@ class SalvarServicoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'categoria' => ['nullable', 'string', 'max:60'],
+            'destaque' => ['sometimes', 'boolean'],
+            'componentes' => ['sometimes', 'array', 'list', 'min:2', 'max:'.SelecaoServicos::MAXIMO],
+            'componentes.*' => ['integer', 'distinct'],
             'nome' => ['required', 'string', 'max:100'],
             'descricao' => ['nullable', 'string', 'max:1000'],
             'duracao_minutos' => [
@@ -53,14 +59,34 @@ class SalvarServicoRequest extends FormRequest
         ];
     }
 
+    /** @return list<\Closure> */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty() || ! $this->filled('componentes')) {
+                return;
+            }
+            $ids = array_map('intval', $this->array('componentes'));
+            $atual = $this->route('servico');
+            $simples = Servico::query()->whereNull('componentes')->where('ativo', true)->whereIn('id', $ids)->count();
+            if ($simples !== count($ids) || ($atual instanceof Servico &&
+                (in_array($atual->id, $ids, true) || Servico::query()->whereJsonContains('componentes', $atual->id)->exists()))) {
+                $validator->errors()->add('componentes', 'Escolha apenas serviços avulsos e ativos do seu negócio. Um combo não pode incluir outro combo.');
+            }
+        }];
+    }
+
     /**
      * Dados prontos para salvar, com o preço convertido para centavos.
      *
-     * @return array{nome: string, descricao: string|null, duracao_minutos: int, preco_centavos: int, sinal_centavos: int}
+     * @return array<string, mixed>
      */
     public function dadosDoServico(): array
     {
         return [
+            'categoria' => $this->validated('categoria'),
+            'destaque' => $this->boolean('destaque'),
+            'componentes' => $this->filled('componentes') ? array_map('intval', $this->array('componentes')) : null,
             'nome' => $this->string('nome')->trim()->toString(),
             'descricao' => $this->filled('descricao') ? $this->string('descricao')->trim()->toString() : null,
             'duracao_minutos' => $this->integer('duracao_minutos'),
@@ -89,6 +115,8 @@ class SalvarServicoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'componentes.min' => 'Selecione pelo menos dois serviços para o combo.',
+            'componentes.max' => 'Um combo pode ter até '.SelecaoServicos::MAXIMO.' serviços.',
             'nome.required' => 'Informe o nome do serviço.',
             'nome.max' => 'O nome pode ter até 100 caracteres.',
             'descricao.max' => 'A descrição pode ter até 1000 caracteres.',

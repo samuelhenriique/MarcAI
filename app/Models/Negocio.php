@@ -106,6 +106,15 @@ class Negocio extends Model
         return $this->hasMany(Profissional::class);
     }
 
+    /** @return array{endereco: string|null, horario_funcionamento: string|null} */
+    public function informacoesPublicas(): array
+    {
+        return [
+            'endereco' => $this->configuracoes['endereco'] ?? null,
+            'horario_funcionamento' => $this->configuracoes['horario_funcionamento'] ?? null,
+        ];
+    }
+
     /**
      * Gera um slug único a partir do nome, como "barbearia-do-joao" ou "barbearia-do-joao-2".
      */

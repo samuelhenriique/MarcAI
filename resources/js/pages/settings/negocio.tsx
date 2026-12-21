@@ -23,6 +23,8 @@ type Props = DadosPagina & {
         nome: string;
         slug: string;
         telefone: string | null;
+        endereco: string | null;
+        horario_funcionamento: string | null;
         fuso_horario: string;
         antecedencia_minima_minutos: number;
         limite_dias_futuro: number;
@@ -185,6 +187,58 @@ export default function ConfiguracoesNegocio({
                                     placeholder="(48) 99999-9999"
                                 />
                                 <InputError message={errors.telefone} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="endereco">
+                                    Endereço do estabelecimento
+                                </Label>
+                                <Input
+                                    id="endereco"
+                                    name="endereco"
+                                    defaultValue={negocio.endereco ?? ''}
+                                    maxLength={255}
+                                    placeholder="Rua das Flores, 123, Centro, Florianópolis, SC"
+                                    aria-describedby="ajuda-endereco"
+                                />
+                                <p
+                                    id="ajuda-endereco"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    O endereço será público. Inclua a cidade e o
+                                    estado para facilitar a localização no mapa.
+                                </p>
+                                <InputError message={errors.endereco} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="horario_funcionamento">
+                                    Horário de funcionamento
+                                </Label>
+                                <textarea
+                                    id="horario_funcionamento"
+                                    name="horario_funcionamento"
+                                    rows={3}
+                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground"
+                                    placeholder={
+                                        'Segunda a sexta, das 9h às 18h\nSábado, das 9h às 13h'
+                                    }
+                                    defaultValue={
+                                        negocio.horario_funcionamento ?? ''
+                                    }
+                                    maxLength={400}
+                                    aria-describedby="ajuda-funcionamento"
+                                />
+                                <p
+                                    id="ajuda-funcionamento"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    Este texto aparece na página pública. As
+                                    vagas seguem os horários dos profissionais e
+                                    os bloqueios.
+                                </p>
+                                <InputError
+                                    message={errors.horario_funcionamento}
+                                />
                             </div>
 
                             <div className="grid gap-2">

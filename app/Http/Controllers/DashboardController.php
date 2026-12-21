@@ -49,7 +49,7 @@ class DashboardController extends Controller
             'hora' => $agendamento->inicio->setTimezone($fuso)->format('H:i'),
             'fim' => $agendamento->fim->setTimezone($fuso)->format('H:i'),
             'cliente' => $agendamento->nomeDoCliente(),
-            'servico' => $agendamento->servico->nome,
+            'servico' => $agendamento->servicosReservados()->nome,
             'profissional' => $agendamento->profissional->nome,
             'profissional_id' => $agendamento->profissional_id,
             'emCurso' => $agendamento->inicio->lte($agora) && $agendamento->fim->gt($agora) && $agendamento->status === StatusAgendamento::Confirmado,

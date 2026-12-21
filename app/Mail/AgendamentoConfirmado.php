@@ -48,7 +48,7 @@ class AgendamentoConfirmado extends Mailable implements ShouldQueue
                 'negocio' => $negocio,
                 'reagendado' => $this->reagendado,
                 'cliente' => $this->agendamento->nomeDoCliente(),
-                'servico' => $this->agendamento->servico->nome,
+                'servico' => $this->agendamento->servicosReservados()->nome,
                 'profissional' => $this->agendamento->profissional->nome,
                 'quando' => $inicio->translatedFormat('l, d \d\e F \à\s H:i'),
                 'link' => route('gerenciar.show', $this->agendamento->token),

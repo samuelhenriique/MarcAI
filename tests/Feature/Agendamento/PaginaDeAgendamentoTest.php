@@ -9,7 +9,10 @@ use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Models\Usuario;
+use App\Services\AgendarHorario;
+use App\Services\SelecaoServicos;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * "Hoje" é domingo, 13/12/2026, 12:00 em São Paulo. A Ana atende na segunda (14/12)
@@ -296,4 +299,79 @@ describe('agendar', function () {
         $this->get(route('publico.confirmacao', 'barbearia'))
             ->assertRedirect(route('publico.show', 'barbearia'));
     });
+});
+
+test('seleção múltipla exige um profissional comum e um intervalo contínuo', function () {
+    Mail::fake();
+    $barba = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Barba', 'duracao_minutos' => 30, 'preco_centavos' => 2500]);
+    $this->ana->servicos()->attach($barba);
+    $outro = profissionalDaSegunda($this->negocio, $this->corte, 'Outro', '09:00', '12:00');
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'servicos' => [$this->corte->id, $barba->id], 'data' => '2026-12-14']))
+        ->assertInertia(fn ($page) => $page->has('profissionais', 1)->has('horarios', 3)->where('horarios.2.hora', '10:00'));
+    $pedido = pedidoDeAgendamento(['adicionais' => [$barba->id]]);
+    $this->post(route('publico.agendar', 'barbearia'), [...$pedido, 'inicio' => '2026-12-14 10:30'])->assertSessionHasErrors('inicio');
+    $this->post(route('publico.agendar', 'barbearia'), [...$pedido, 'profissional_id' => $outro->id])->assertSessionHasErrors('inicio');
+    $this->post(route('publico.agendar', 'barbearia'), [...$pedido, 'profissional_id' => null])->assertSessionHasNoErrors();
+    $a = agendamentosDoTeste()->sole();
+    expect($a->servicosReservados()->nome)->toBe('Corte + Barba')
+        ->and($a->servicosReservados()->preco_centavos)->toBe($this->corte->preco_centavos + 2500)
+        ->and($a->fim->equalTo($a->inicio->copy()->addHour()))->toBeTrue();
+    $barba->update(['duracao_minutos' => 10]);
+    $novo = app(AgendarHorario::class)->reagendar($a, null, CarbonImmutable::parse('2026-12-14 10:00', 'America/Sao_Paulo'));
+    expect($novo->fim->equalTo($novo->inicio->copy()->addHour()))->toBeTrue();
+});
+
+test('recusa itens externos, repetidos ou já presentes em um combo', function () {
+    $combo = Servico::factory()->doNegocio($this->negocio)->create(['componentes' => [$this->corte->id, 99]]);
+    $this->ana->servicos()->attach($combo);
+    foreach ([$combo->id, $this->corte->id, Servico::factory()->create()->id] as $id) {
+        $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => [$id]]))->assertSessionHasErrors();
+    }
+    $this->assertDatabaseCount('agendamentos', 0);
+});
+
+test('soma os sinais no servidor em um único pagamento', function () {
+    config(['services.mercadopago.access_token' => 'TEST-123']);
+    $this->corte->update(['sinal_centavos' => 1000]);
+    $barba = Servico::factory()->doNegocio($this->negocio)->create(['sinal_centavos' => 500, 'duracao_minutos' => 20]);
+    $this->ana->servicos()->attach($barba);
+    $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => [$barba->id], 'sinal_centavos' => 1]))->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('pagamentos', 1);
+    $this->assertDatabaseHas('pagamentos', ['valor_centavos' => 1500]);
+});
+
+test('sem um profissional que faça todos os serviços escolhidos, não oferece horários', function () {
+    // A barba só o Beto faz; o corte só a Ana
+    $barba = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Barba', 'duracao_minutos' => 30]);
+    profissionalDaSegunda($this->negocio, $barba, 'Beto', '09:00', '11:00');
+
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'servicos' => [$this->corte->id, $barba->id], 'data' => '2026-12-14']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('profissionais', 0)->has('horarios', 0));
+
+    $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => [$barba->id], 'profissional_id' => null]))
+        ->assertSessionHasErrors('inicio');
+    $this->assertDatabaseCount('agendamentos', 0);
+});
+
+test('limita quantos serviços cabem numa reserva', function () {
+    $extras = Servico::factory()->doNegocio($this->negocio)->count(SelecaoServicos::MAXIMO)->create(['duracao_minutos' => 5]);
+    $this->ana->servicos()->attach($extras);
+
+    $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => $extras->pluck('id')->all()]))
+        ->assertSessionHasErrors('adicionais');
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'servicos' => [$this->corte->id, ...$extras->pluck('id')]]))
+        ->assertSessionHasErrors('servicos');
+    $this->assertDatabaseCount('agendamentos', 0);
+});
+
+test('informa os dias da semana em que alguém atende, para o calendário', function () {
+    // A Ana atende na segunda; o Beto, na segunda e na quarta
+    $beto = profissionalDaSegunda($this->negocio, $this->corte, 'Beto', '09:00', '11:00');
+    HorarioAtendimento::factory()->doProfissional($beto)->noDia(3, '09:00', '11:00')->create();
+
+    $this->get(route('publico.show', 'barbearia'))
+        ->assertInertia(fn ($page) => $page->where('diasDeAtendimento', [1, 3]));
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'profissional' => $this->ana->id]))
+        ->assertInertia(fn ($page) => $page->where('diasDeAtendimento', [1]));
 });

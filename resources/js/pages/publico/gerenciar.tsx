@@ -14,14 +14,12 @@ import AssistenteController from '@/actions/App/Http/Controllers/AssistenteContr
 import GerenciarAgendamentoController from '@/actions/App/Http/Controllers/GerenciarAgendamentoController';
 import PagamentoDoSinalController from '@/actions/App/Http/Controllers/PagamentoDoSinalController';
 import InputError from '@/components/input-error';
-import {
-    AssistenteDeAgendamento,
-    type Conversa,
-} from '@/components/publico/assistente-de-agendamento';
+import type { Conversa } from '@/components/publico/assistente-de-agendamento';
 import {
     LembretesTelegram,
     type Telegram,
 } from '@/components/publico/lembretes-telegram';
+import { RecepcionistaFlutuante } from '@/components/publico/recepcionista-flutuante';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -188,33 +186,6 @@ export default function Gerenciar({
                             <p className="mt-3 text-center text-xs text-muted-foreground">
                                 Dá para cancelar ou remarcar por aqui {prazo}.
                             </p>
-
-                            {assistente && (
-                                <div className="mt-5">
-                                    <AssistenteDeAgendamento
-                                        conversa={assistente}
-                                        urls={{
-                                            enviar: AssistenteController.enviarPeloLink.url(
-                                                token,
-                                            ),
-                                            confirmar:
-                                                AssistenteController.confirmarPeloLink.url(
-                                                    token,
-                                                ),
-                                            recomecar:
-                                                AssistenteController.recomecarPeloLink.url(
-                                                    token,
-                                                ),
-                                        }}
-                                        saudacao={`Oi, ${agendamento.cliente.split(' ')[0]}! Posso remarcar ou cancelar este agendamento para você. É só dizer o que precisa.`}
-                                        sugestoes={[
-                                            'Quero remarcar',
-                                            'Quais horários tem na próxima semana?',
-                                            'Quero cancelar',
-                                        ]}
-                                    />
-                                </div>
-                            )}
                         </>
                     ) : (
                         <p className="mt-5 text-sm text-muted-foreground">
@@ -249,6 +220,27 @@ export default function Gerenciar({
                     )}
                 </main>
             </div>
+
+            {assistente && podeAlterar && !cancelado && (
+                <RecepcionistaFlutuante
+                    conversa={assistente}
+                    negocio={negocio.nome}
+                    urls={{
+                        enviar: AssistenteController.enviarPeloLink.url(token),
+                        confirmar:
+                            AssistenteController.confirmarPeloLink.url(token),
+                        recomecar:
+                            AssistenteController.recomecarPeloLink.url(token),
+                    }}
+                    convite={`Oi, ${agendamento.cliente.split(' ')[0]}! Precisa remarcar ou cancelar?`}
+                    saudacao={`Oi, ${agendamento.cliente.split(' ')[0]}! Sou a Bia, assistente virtual de ${negocio.nome}. Posso remarcar ou cancelar este agendamento para você. É só dizer o que precisa.`}
+                    sugestoes={[
+                        'Quero remarcar',
+                        'Quais horários tem na próxima semana?',
+                        'Quero cancelar',
+                    ]}
+                />
+            )}
         </>
     );
 }

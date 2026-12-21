@@ -33,7 +33,7 @@ class DesempenhoDoNegocio
             ->whereIn('status', [StatusAgendamento::Confirmado, StatusAgendamento::Concluido])
             ->where('inicio', '>=', $inicio->utc())
             ->where('inicio', '<', $fim)
-            ->select(['id', 'inicio', 'servico_id'])
+            ->select(['id', 'inicio', 'servico_id', 'itens'])
             ->with('servico:id,nome,preco_centavos')
             ->lazyById();
 
@@ -42,10 +42,12 @@ class DesempenhoDoNegocio
             if (! isset($dias[$data])) {
                 continue;
             }
-            $nome = $reserva->servico->nome;
+            $selecao = $reserva->servicosReservados();
             $dias[$data]['reservas']++;
-            $dias[$data]['valor'] += $reserva->servico->preco_centavos;
-            $dias[$data]['servicos'][$nome] = ($dias[$data]['servicos'][$nome] ?? 0) + 1;
+            $dias[$data]['valor'] += $selecao->preco_centavos;
+            foreach (array_unique(array_column($reserva->itens ?? [['nome' => $selecao->nome]], 'nome')) as $nome) {
+                $dias[$data]['servicos'][$nome] = ($dias[$data]['servicos'][$nome] ?? 0) + 1;
+            }
         }
 
         // Um reembolso pode ocorrer em um período diferente do pagamento.

@@ -116,7 +116,7 @@ final class Mensagens
         $negocio = $agendamento->negocio;
         $quando = $agendamento->inicio->setTimezone($negocio->fuso_horario)->translatedFormat('l, d \d\e F \à\s H:i');
 
-        return '<b>'.e($agendamento->servico->nome).'</b> com '.e($agendamento->profissional->nome)."\n"
+        return '<b>'.e($agendamento->servicosReservados()->nome).'</b> com '.e($agendamento->profissional->nome)."\n"
             .'📅 '.e(ucfirst($quando));
     }
 }

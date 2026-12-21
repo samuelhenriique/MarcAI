@@ -43,13 +43,15 @@ class DatabaseSeeder extends Seeder
         $servicos = [];
 
         foreach ([
-            ['nome' => 'Corte masculino', 'duracao_minutos' => 30, 'preco_centavos' => 4000],
-            ['nome' => 'Barba', 'duracao_minutos' => 20, 'preco_centavos' => 2500],
-            ['nome' => 'Corte e barba', 'duracao_minutos' => 50, 'preco_centavos' => 6000],
-            ['nome' => 'Avaliação de calvície', 'duracao_minutos' => 15, 'preco_centavos' => 0],
+            ['categoria' => 'Cabelo', 'destaque' => true, 'nome' => 'Corte masculino', 'duracao_minutos' => 30, 'preco_centavos' => 4000],
+            ['categoria' => 'Barba', 'destaque' => true, 'nome' => 'Barba', 'duracao_minutos' => 20, 'preco_centavos' => 2500],
+            ['categoria' => 'Combos', 'nome' => 'Corte e barba', 'duracao_minutos' => 50, 'preco_centavos' => 6000],
+            ['categoria' => 'Cuidados', 'nome' => 'Avaliação de calvície', 'duracao_minutos' => 15, 'preco_centavos' => 0],
         ] as $servico) {
             $servicos[$servico['nome']] = Servico::factory()->doNegocio($negocio)->create($servico);
         }
+
+        $servicos['Corte e barba']->update(['componentes' => [$servicos['Corte masculino']->id, $servicos['Barba']->id]]);
 
         Servico::factory()->doNegocio($negocio)->inativo()->create([
             'nome' => 'Pigmentação (pausado)',

@@ -9,6 +9,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\HorarioLivre;
 use App\Services\HorariosLivres;
+use App\Services\SelecaoServicos;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -251,12 +252,12 @@ final class Ferramentas
     /**
      * @return Collection<int, Profissional>
      */
-    private function profissionais(Servico $servico): Collection
+    private function profissionais(Servico|SelecaoServicos $servico): Collection
     {
         return Profissional::withoutGlobalScope(EscopoDoNegocio::class)
             ->where('negocio_id', $servico->negocio_id)
             ->ativos()
-            ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id'))
+            ->whereIn('id', SelecaoServicos::profissionais($servico))
             ->orderBy('nome')
             ->get()
             ->toBase();
@@ -267,10 +268,10 @@ final class Ferramentas
      *
      * @param  array<string, mixed>  $entrada
      */
-    private function servicoDaConversa(Contexto $contexto, array $entrada): Servico
+    private function servicoDaConversa(Contexto $contexto, array $entrada): Servico|SelecaoServicos
     {
         if ($contexto->agendamento) {
-            return Servico::withoutGlobalScope(EscopoDoNegocio::class)->findOrFail($contexto->agendamento->servico_id);
+            return $contexto->agendamento->servicosParaRemarcar();
         }
 
         $servico = $this->servicos($contexto)->firstWhere('id', (int) ($entrada['servico_id'] ?? 0));
@@ -285,7 +286,7 @@ final class Ferramentas
     /**
      * @param  array<string, mixed>  $entrada
      */
-    private function profissionalOpcional(Servico $servico, array $entrada): ?Profissional
+    private function profissionalOpcional(Servico|SelecaoServicos $servico, array $entrada): ?Profissional
     {
         if (empty($entrada['profissional_id'])) {
             return null;
@@ -326,7 +327,7 @@ final class Ferramentas
      *
      * @param  array<string, mixed>  $entrada
      */
-    private function horarioLivre(Contexto $contexto, Servico $servico, ?Profissional $profissional, array $entrada): CarbonImmutable
+    private function horarioLivre(Contexto $contexto, Servico|SelecaoServicos $servico, ?Profissional $profissional, array $entrada): CarbonImmutable
     {
         $livres = $this->verHorarios($contexto, [
             'servico_id' => $servico->id,

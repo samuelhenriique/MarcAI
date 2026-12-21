@@ -64,7 +64,7 @@ class AgendaController extends Controller
                         && $inicio->lte($agora) && $agendamento->fim->gt($agora),
                     'status' => $agendamento->status->value,
                     'status_rotulo' => $agendamento->status->rotulo(),
-                    'servico' => $agendamento->servico->nome,
+                    'servico' => $agendamento->servicosReservados()->nome,
                     'profissional' => $agendamento->profissional->nome,
                     'cliente' => ['nome' => $agendamento->nomeDoCliente(), 'email' => $agendamento->cliente->email, 'telefone' => $agendamento->telefoneDoCliente()],
                     'presenca_confirmada' => $agendamento->presenca_confirmada_em !== null,

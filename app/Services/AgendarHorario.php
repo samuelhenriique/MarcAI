@@ -47,7 +47,7 @@ final class AgendarHorario
      *
      * @throws HorarioIndisponivel
      */
-    public function executar(Servico $servico, ?Profissional $profissional, CarbonImmutable $inicio, Cliente|array $dadosDoCliente, ?bool $cobrarSinal = null): Agendamento
+    public function executar(Servico|SelecaoServicos $servico, ?Profissional $profissional, CarbonImmutable $inicio, Cliente|array $dadosDoCliente, ?bool $cobrarSinal = null): Agendamento
     {
         $negocio = Negocio::query()->findOrFail($servico->negocio_id);
         $inicio = $inicio->setTimezone($negocio->fuso_horario);
@@ -74,6 +74,7 @@ final class AgendarHorario
                     'negocio_id' => $negocio->id,
                     'profissional_id' => $profissionalId,
                     'servico_id' => $servico->id,
+                    'itens' => $servico instanceof SelecaoServicos ? $servico->itens : null,
                     'cliente_id' => $cliente->id,
                     'nome_cliente' => $dadosDoCliente instanceof Cliente ? $cliente->nome : $dadosDoCliente['nome'],
                     'telefone_cliente' => $dadosDoCliente instanceof Cliente ? $cliente->telefone : $dadosDoCliente['telefone'],
@@ -119,7 +120,7 @@ final class AgendarHorario
     public function reagendar(Agendamento $agendamento, ?Profissional $profissional, CarbonImmutable $inicio): Agendamento
     {
         $negocio = Negocio::query()->findOrFail($agendamento->negocio_id);
-        $servico = Servico::withoutGlobalScope(EscopoDoNegocio::class)->findOrFail($agendamento->servico_id);
+        $servico = $agendamento->servicosParaRemarcar();
         $inicio = $inicio->setTimezone($negocio->fuso_horario);
 
         try {
@@ -272,7 +273,7 @@ final class AgendarHorario
     /**
      * Com um profissional escolhido: trava a agenda dele e confere se o horário continua livre.
      */
-    private function confirmarProfissional(Servico $servico, Profissional $profissional, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
+    private function confirmarProfissional(Servico|SelecaoServicos $servico, Profissional $profissional, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
     {
         $this->travarAgendaDe(
             Profissional::withoutGlobalScope(EscopoDoNegocio::class)->whereKey($profissional->id),
@@ -293,12 +294,12 @@ final class AgendarHorario
      * "Qualquer profissional": trava a agenda de todos que fazem o serviço e escolhe
      * o primeiro livre no horário (pela ordem de cadastro).
      */
-    private function escolherProfissional(Negocio $negocio, Servico $servico, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
+    private function escolherProfissional(Negocio $negocio, Servico|SelecaoServicos $servico, CarbonImmutable $inicio, ?int $ignorarAgendamento = null): int
     {
         $this->travarAgendaDe(
             Profissional::withoutGlobalScope(EscopoDoNegocio::class)
                 ->where('negocio_id', $negocio->id)
-                ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id')),
+                ->whereIn('id', SelecaoServicos::profissionais($servico)),
         );
 
         foreach ($this->horariosLivres->deQualquerProfissional($servico, $inicio->format('Y-m-d'), $ignorarAgendamento) as $horario) {

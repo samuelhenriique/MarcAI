@@ -6,10 +6,12 @@ use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
+use App\Services\SelecaoServicos;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Pedido de agendamento feito pelo cliente na página pública. Não exige login.
@@ -31,6 +33,8 @@ class AgendarRequest extends FormRequest
         return [
             // Só serviços e profissionais ativos do negócio da página
             'servico_id' => ['required', 'integer', Rule::exists('servicos', 'id')->where('negocio_id', $negocio->id)->where('ativo', true)],
+            'adicionais' => ['sometimes', 'array', 'list', 'max:'.(SelecaoServicos::MAXIMO - 1)],
+            'adicionais.*' => ['required', 'integer', 'distinct', 'different:servico_id'],
             'profissional_id' => ['nullable', 'integer', Rule::exists('profissionais', 'id')->where('negocio_id', $negocio->id)->where('ativo', true)],
             'inicio' => ['required', 'date_format:Y-m-d H:i'],
             'nome' => ['required', 'string', 'min:2', 'max:100'],
@@ -72,9 +76,21 @@ class AgendarRequest extends FormRequest
         return $negocio;
     }
 
-    public function servico(): Servico
+    public function servico(): Servico|SelecaoServicos
     {
-        return Servico::withoutGlobalScope(EscopoDoNegocio::class)->findOrFail($this->integer('servico_id'));
+        $ids = [$this->integer('servico_id'), ...array_map('intval', $this->array('adicionais'))];
+        $itens = Servico::withoutGlobalScope(EscopoDoNegocio::class)
+            ->where('negocio_id', $this->negocio()->id)->ativos()->whereIn('id', $ids)->get()->keyBy('id');
+        if ($itens->count() !== count($ids)) {
+            throw ValidationException::withMessages(['servico_id' => 'Verifique os serviços selecionados.']);
+        }
+
+        $ordenados = [];
+        foreach ($ids as $id) {
+            $ordenados[] = $itens->get($id) ?? throw new \LogicException('Serviço ausente na seleção validada.');
+        }
+
+        return SelecaoServicos::montar($ordenados);
     }
 
     public function profissional(): ?Profissional

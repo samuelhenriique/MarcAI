@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StatusAgendamento;
 use App\Models\Concerns\PertenceAoNegocio;
 use App\Models\Scopes\EscopoDoNegocio;
+use App\Services\SelecaoServicos;
 use Database\Factories\AgendamentoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property int $negocio_id
  * @property int $profissional_id
+ * @property list<array{id:int,nome:string,duracao_minutos:int,preco_centavos:int,sinal_centavos:int}>|null $itens
  * @property int $servico_id
  * @property int $cliente_id
  * @property string|null $nome_cliente
@@ -48,7 +50,7 @@ use Illuminate\Support\Str;
  * @property-read Pagamento|null $pagamento
  */
 #[Fillable([
-    'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'nome_cliente', 'telefone_cliente', 'inicio', 'fim', 'status',
+    'itens', 'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'nome_cliente', 'telefone_cliente', 'inicio', 'fim', 'status',
     'lembrete_24h_enviado_em', 'lembrete_2h_enviado_em', 'presenca_confirmada_em',
     'google_evento_id', 'conta_google_id',
 ])]
@@ -119,6 +121,7 @@ class Agendamento extends Model
     protected function casts(): array
     {
         return [
+            'itens' => 'array',
             'inicio' => 'datetime',
             'fim' => 'datetime',
             'lembrete_24h_enviado_em' => 'datetime',
@@ -126,6 +129,23 @@ class Agendamento extends Model
             'presenca_confirmada_em' => 'datetime',
             'status' => StatusAgendamento::class,
         ];
+    }
+
+    public function servicosReservados(): Servico|SelecaoServicos
+    {
+        return $this->itens ? new SelecaoServicos($this->negocio_id, $this->itens) : $this->servico;
+    }
+
+    public function servicosParaRemarcar(): Servico|SelecaoServicos
+    {
+        $consulta = Servico::withoutGlobalScope(EscopoDoNegocio::class)->where('negocio_id', $this->negocio_id);
+        if (! $this->itens) {
+            return $consulta->findOrFail($this->servico_id);
+        }
+        $ids = array_column($this->itens, 'id');
+        $ativos = $consulta->whereIn('id', $ids)->ativos()->count();
+
+        return new SelecaoServicos($this->negocio_id, $this->itens, $ativos === count($ids));
     }
 
     /**
