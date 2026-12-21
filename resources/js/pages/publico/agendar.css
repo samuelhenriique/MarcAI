@@ -1255,18 +1255,13 @@
 .agenda-publica .cardapio h3 {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 .agenda-publica .icone-categoria {
     display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: var(--ice);
+    color: var(--sub);
     & svg {
-        width: 15px;
-        height: 15px;
+        width: 17px;
+        height: 17px;
     }
 }
