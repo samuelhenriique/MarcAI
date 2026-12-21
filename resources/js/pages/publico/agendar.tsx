@@ -241,12 +241,9 @@ function Catalogo({
         .filter((g) => g.itens.length);
     return (
         <>
-            <div className="between">
-                <h2>Escolha os serviços</h2>
-                <small>{quantidade(servicos.length)}</small>
-            </div>
+            <h2>Escolha os serviços</h2>
             <p className="hint">
-                Toque em + para adicionar um ou mais serviços.
+                Toque em um serviço para adicionar. Dá para escolher mais de um.
             </p>
             <div className="tools">
                 <label className="field alinhado">
@@ -265,7 +262,11 @@ function Catalogo({
                 </label>
             </div>
             {/* Com uma categoria só, o filtro não ajuda em nada */}
-            <div className="cats" hidden={categorias.length < 2}>
+            <div
+                className="cats"
+                hidden={categorias.length < 2}
+                aria-label="Categorias"
+            >
                 {['', ...categorias].map((categoria) => (
                     <button
                         key={categoria}
@@ -285,8 +286,10 @@ function Catalogo({
                     </button>
                 ))}
             </div>
+            {/* Tabela de preços: as categorias se encaixam em colunas, como numa placa de barbearia */}
             <div
-                className="matches"
+                className="cardapio"
+                key={ativa}
                 ref={lista}
                 role="region"
                 aria-label="Lista de serviços"
@@ -300,65 +303,66 @@ function Catalogo({
                 )}
                 {resultados.map(({ categoria, itens }) => (
                     <section key={categoria} data-grupo={categoria}>
-                        <h3>
-                            {categoria}
-                            <small>{quantidade(itens.length)}</small>
-                        </h3>
-                        <div className="items">
+                        <h3>{categoria}</h3>
+                        <ul>
                             {itens.map((item) => {
                                 const marcado = ids.includes(item.id);
                                 return (
-                                    <button
-                                        className="item"
-                                        key={item.id}
-                                        data-test={'servico-' + item.id}
-                                        aria-pressed={marcado}
-                                        onClick={() => alternar(item)}
-                                    >
-                                        <FotoServico
-                                            item={item}
-                                            exemplo={exemplo}
-                                        />
-                                        <span>
-                                            <b>{item.nome}</b>
-                                            {item.destaque && (
-                                                <span
-                                                    className="star"
-                                                    aria-label="Destaque"
-                                                >
-                                                    <Star />
-                                                </span>
-                                            )}
-                                            <small>
-                                                {formatarPreco(
-                                                    item.preco_centavos,
-                                                )}{' '}
-                                                ·{' '}
-                                                {formatarDuracao(
-                                                    item.duracao_minutos,
-                                                )}
-                                            </small>
-                                            {item.descricao && (
-                                                <small className="descricao">
-                                                    {item.descricao}
-                                                </small>
-                                            )}
-                                            {item.sinal_centavos > 0 && (
-                                                <small>
-                                                    Sinal{' '}
-                                                    {formatarPreco(
-                                                        item.sinal_centavos,
+                                    <li key={item.id}>
+                                        <button
+                                            className="linha-servico"
+                                            data-test={'servico-' + item.id}
+                                            aria-pressed={marcado}
+                                            onClick={() => alternar(item)}
+                                        >
+                                            <FotoServico
+                                                item={item}
+                                                exemplo={exemplo}
+                                            />
+                                            <span className="nome-servico">
+                                                <b>
+                                                    {item.nome}
+                                                    {item.destaque && (
+                                                        <span
+                                                            className="star"
+                                                            aria-label="Destaque"
+                                                        >
+                                                            <Star />
+                                                        </span>
                                                     )}
+                                                </b>
+                                                <small>
+                                                    {formatarDuracao(
+                                                        item.duracao_minutos,
+                                                    )}
+                                                    {item.sinal_centavos > 0 &&
+                                                        ` · sinal de ${formatarPreco(item.sinal_centavos)}`}
                                                 </small>
-                                            )}
-                                        </span>
-                                        <span className="center toggle">
-                                            {marcado ? <Check /> : <Plus />}
-                                        </span>
-                                    </button>
+                                                {item.descricao && (
+                                                    <small className="descricao">
+                                                        {item.descricao}
+                                                    </small>
+                                                )}
+                                            </span>
+                                            <span
+                                                className="pontilhado"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="preco">
+                                                {item.preco_centavos
+                                                    ? formatarPreco(
+                                                          item.preco_centavos,
+                                                      )
+                                                    : 'Grátis'}
+                                            </span>
+                                            <span className="center toggle">
+                                                {marcado ? <Check /> : <Plus />}
+                                            </span>
+                                        </button>
+                                    </li>
                                 );
                             })}
-                        </div>
+                        </ul>
                     </section>
                 ))}
             </div>

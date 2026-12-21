@@ -1056,3 +1056,197 @@
         font-weight: 600;
     }
 }
+
+/* ---------- Catálogo como tabela de preços ---------- */
+.agenda-publica {
+    /* Pílulas de categoria: compactas, alinhadas à esquerda, rolam de lado se faltar espaço */
+    & .cats {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 12px 0 22px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    & .cats button {
+        flex: none;
+        min-width: 0;
+        min-height: 36px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--sub);
+    }
+    & .cats button.current {
+        background: #fafafa;
+        border-color: #fafafa;
+        color: var(--tinta);
+        font-weight: 650;
+    }
+
+    & .cardapio {
+        columns: 2 320px;
+        column-gap: 36px;
+        padding-bottom: 8px;
+    }
+    & .cardapio section {
+        break-inside: avoid;
+        margin-bottom: 26px;
+    }
+    & .cardapio h3 {
+        margin: 0 0 4px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: -0.2px;
+        color: #fafafa;
+    }
+    & .cardapio ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    & .cardapio li + li {
+        border-top: 1px solid #2c2c31;
+    }
+    & .linha-servico {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 8px;
+        margin: 2px 0;
+        border-radius: 12px;
+        text-align: left;
+        border: 1px solid transparent;
+    }
+    & .linha-servico:hover:not(:disabled) {
+        background: #ffffff08;
+        border-color: transparent;
+        filter: none;
+    }
+    & .linha-servico[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: color-mix(in srgb, var(--ice) 45%, transparent);
+    }
+    & .linha-servico .photo {
+        width: 52px;
+        border-radius: 10px;
+    }
+    & .nome-servico {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+    }
+    & .nome-servico b {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    & .nome-servico small {
+        margin: 0;
+        color: var(--sub);
+        font-size: 12.5px;
+    }
+    & .linha-servico[aria-pressed='true'] small {
+        color: var(--sobre-acento);
+    }
+    & .nome-servico .descricao {
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    /* A linha pontilhada que leva o olho do nome ao preço */
+    & .pontilhado {
+        flex: 1;
+        min-width: 12px;
+        align-self: center;
+        border-bottom: 1px dotted #5a5b63;
+        transform: translateY(4px);
+    }
+    & .preco {
+        flex: none;
+        font-size: 15px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        color: #fafafa;
+    }
+    & .linha-servico .toggle {
+        margin-left: 4px;
+    }
+}
+@container (max-width: 700px) {
+    .agenda-publica .cardapio section {
+        margin-bottom: 18px;
+    }
+    .agenda-publica .linha-servico {
+        gap: 10px;
+        padding: 9px 4px;
+    }
+    .agenda-publica .linha-servico .photo {
+        width: 44px;
+    }
+    .agenda-publica .nome-servico b {
+        font-size: 14px;
+    }
+    .agenda-publica .pontilhado {
+        min-width: 6px;
+    }
+    .agenda-publica .preco {
+        font-size: 14px;
+    }
+}
+@media (max-width: 700px) {
+    /* Espaço para a última linha não ficar embaixo do botão da Bia */
+    .agenda-publica .cardapio {
+        padding-bottom: 64px;
+    }
+}
+
+/* Movimento do catálogo: só para quem não pediu menos movimento */
+@media (prefers-reduced-motion: no-preference) {
+    /* A lista entra de novo ao trocar de categoria */
+    .agenda-publica .cardapio {
+        animation: troca-categoria 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .agenda-publica .cats button {
+        transition:
+            background-color 200ms ease,
+            border-color 200ms ease,
+            color 200ms ease;
+    }
+    /* Ao tocar: a linha ganha a cor aos poucos e o + gira até virar ✓ */
+    .agenda-publica .linha-servico {
+        transition:
+            background-color 220ms ease,
+            border-color 220ms ease,
+            transform 120ms ease;
+    }
+    .agenda-publica .linha-servico:active {
+        transform: scale(0.985);
+    }
+    .agenda-publica .linha-servico .toggle {
+        transition:
+            background-color 220ms ease,
+            color 220ms ease,
+            border-color 220ms ease;
+    }
+    .agenda-publica .linha-servico .toggle svg {
+        animation: virar-icone 280ms cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+}
+@keyframes troca-categoria {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+@keyframes virar-icone {
+    from {
+        opacity: 0;
+        transform: rotate(-90deg) scale(0.6);
+    }
+}
