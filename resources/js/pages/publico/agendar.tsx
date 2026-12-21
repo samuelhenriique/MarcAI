@@ -17,6 +17,7 @@ import {
     Users,
 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties } from 'react';
 import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
 import type { Conversa } from '@/components/publico/assistente-de-agendamento';
 import { RecepcionistaFlutuante } from '@/components/publico/recepcionista-flutuante';
@@ -28,6 +29,7 @@ import {
 } from '@/components/publico/imagem-recortada';
 import {
     Dialog,
+    DialogTrigger,
     DialogContent,
     DialogDescription,
     DialogHeader,
@@ -97,6 +99,8 @@ type Props = {
     selecao: Selecao;
     hoje: string;
     ultimoDia: string;
+    /** Dias da semana (0 = domingo) em que alguém atende a seleção. */
+    diasDeAtendimento: number[];
     horarios: Horario[];
     /** null quando o assistente de IA não está configurado. */
     assistente: Conversa | null;
@@ -222,6 +226,7 @@ function Catalogo({
             (ordem.includes(b) ? ordem.indexOf(b) : ordem.length),
     );
     const resultados = categorias
+        .filter((categoria) => !ativa || categoria === ativa)
         .map((categoria) => ({
             categoria,
             itens: (grupos.get(categoria) ?? [])
@@ -234,35 +239,6 @@ function Catalogo({
                 ),
         }))
         .filter((g) => g.itens.length);
-    function navegar(categoria: string) {
-        setBusca('');
-        setAtiva(categoria);
-        requestAnimationFrame(() => {
-            const caixa = lista.current;
-            if (!caixa) return;
-            const destino = Array.from(caixa.querySelectorAll('section')).find(
-                (s) => s.dataset.grupo === categoria,
-            );
-            if (destino)
-                caixa.scrollTo({
-                    top: destino.offsetTop,
-                    behavior: matchMedia('(prefers-reduced-motion: reduce)')
-                        .matches
-                        ? 'instant'
-                        : 'smooth',
-                });
-        });
-    }
-    function acompanhar(caixa: HTMLDivElement) {
-        const secoes = Array.from(caixa.querySelectorAll('section'));
-        const fim =
-            caixa.scrollTop > 0 &&
-            caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 1;
-        const atual = fim
-            ? secoes.at(-1)
-            : secoes.filter((s) => s.offsetTop <= caixa.scrollTop + 20).at(-1);
-        setAtiva(atual?.dataset.grupo ?? '');
-    }
     return (
         <>
             <div className="between">
@@ -290,27 +266,30 @@ function Catalogo({
             </div>
             {/* Com uma categoria só, o filtro não ajuda em nada */}
             <div className="cats" hidden={categorias.length < 2}>
-                {categorias.map((categoria) => {
-                    const atual =
-                        categoria === (ativa || resultados[0]?.categoria);
-                    return (
-                        <button
-                            key={categoria}
-                            className={atual ? 'alinhado current' : 'alinhado'}
-                            aria-current={atual}
-                            onClick={() => navegar(categoria)}
-                        >
-                            {categoria}
-                        </button>
-                    );
-                })}
+                {['', ...categorias].map((categoria) => (
+                    <button
+                        key={categoria}
+                        className={
+                            categoria === ativa
+                                ? 'alinhado current'
+                                : 'alinhado'
+                        }
+                        aria-pressed={categoria === ativa}
+                        onClick={() => {
+                            setAtiva(categoria);
+                            setBusca('');
+                            if (lista.current) lista.current.scrollTop = 0;
+                        }}
+                    >
+                        {categoria || 'Todos'}
+                    </button>
+                ))}
             </div>
             <div
                 className="matches"
                 ref={lista}
                 role="region"
                 aria-label="Lista de serviços"
-                onScroll={(e) => acompanhar(e.currentTarget)}
             >
                 {!resultados.length && (
                     <p className="empty">
@@ -460,80 +439,223 @@ const mesAno = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'UTC',
 });
 
-function Dias({
+function Calendario({
     data,
     hoje,
     ultimoDia,
     escolher,
+    tema,
+    fechado,
 }: {
     data: string;
     hoje: string;
     ultimoDia: string;
     escolher: (dia: string) => void;
+    fechado: (dia: string) => boolean;
+    /** O diálogo abre fora da página, então recebe as cores do negócio por aqui. */
+    tema: CSSProperties;
 }) {
+    const [aberto, setAberto] = useState(false);
+    const [mes, setMes] = useState(data.slice(0, 7));
+    // As datas do negócio chegam em ISO. Trabalhar em UTC evita mudar o dia no navegador.
+    const primeiro = new Date(mes + '-01T00:00:00Z');
+    const ano = primeiro.getUTCFullYear();
+    const indice = primeiro.getUTCMonth();
+    const total = new Date(Date.UTC(ano, indice + 1, 0)).getUTCDate();
+    function mudar(delta: number) {
+        setMes(
+            new Date(Date.UTC(ano, indice + delta, 1))
+                .toISOString()
+                .slice(0, 7),
+        );
+    }
+    return (
+        <Dialog
+            open={aberto}
+            onOpenChange={(valor) => {
+                if (valor) setMes(data.slice(0, 7));
+                setAberto(valor);
+            }}
+        >
+            <DialogTrigger asChild>
+                <button className="abrir-calendario" id="outra-data">
+                    <CalendarDays />
+                    Calendário
+                </button>
+            </DialogTrigger>
+            <DialogContent className="calendario-publico" style={tema}>
+                <DialogHeader>
+                    <DialogTitle>Escolha uma data</DialogTitle>
+                    <DialogDescription>
+                        Selecione o dia para consultar os horários livres.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="mes">
+                    <button
+                        aria-label="Mês anterior"
+                        disabled={mes <= hoje.slice(0, 7)}
+                        onClick={() => mudar(-1)}
+                    >
+                        <ChevronLeft />
+                    </button>
+                    <b aria-live="polite">{mesAno.format(primeiro)}</b>
+                    <button
+                        aria-label="Próximo mês"
+                        disabled={mes >= ultimoDia.slice(0, 7)}
+                        onClick={() => mudar(1)}
+                    >
+                        <ChevronRight />
+                    </button>
+                </div>
+                <div className="grade-mes">
+                    {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(
+                        (nome) => (
+                            <span key={nome}>{nome}</span>
+                        ),
+                    )}
+                    {Array.from({ length: total }, (_, i) => {
+                        const dia = mes + '-' + String(i + 1).padStart(2, '0');
+                        return (
+                            <button
+                                key={dia}
+                                data-dia={dia}
+                                style={
+                                    i === 0
+                                        ? {
+                                              gridColumnStart:
+                                                  primeiro.getUTCDay() + 1,
+                                          }
+                                        : undefined
+                                }
+                                disabled={dia < hoje || dia > ultimoDia}
+                                aria-label={
+                                    formatarDiaLongo(dia) +
+                                    (fechado(dia) ? ', sem atendimento' : '')
+                                }
+                                data-fechado={fechado(dia) || undefined}
+                                aria-current={dia === hoje ? 'date' : undefined}
+                                aria-pressed={dia === data}
+                                onClick={() => {
+                                    setAberto(false);
+                                    escolher(dia);
+                                }}
+                            >
+                                {i + 1}
+                            </button>
+                        );
+                    })}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+const PERIODOS = [
+    { nome: 'Manhã', ate: '12:00' },
+    { nome: 'Tarde', ate: '18:00' },
+    { nome: 'Noite', ate: '24:00' },
+];
+
+/** Os horários do dia separados em Manhã, Tarde e Noite, para achar mais rápido. */
+function HorariosPorPeriodo({
+    horarios,
+    escolhido,
+    escolher,
+}: {
+    horarios: Horario[];
+    escolhido: string | undefined;
+    escolher: (valor: string) => void;
+}) {
+    let desde = '00:00';
+    const grupos = PERIODOS.map(({ nome, ate }) => {
+        const itens = horarios.filter((h) => h.hora >= desde && h.hora < ate);
+        desde = ate;
+        return { nome, itens };
+    }).filter((g) => g.itens.length);
+
+    return grupos.map(({ nome, itens }) => (
+        <section key={nome} className="periodo" aria-label={nome}>
+            <h3>{nome}</h3>
+            <div className="opcoes horas">
+                {itens.map((h) => (
+                    <button
+                        className="option"
+                        key={h.valor}
+                        data-test={`horario-${h.hora}`}
+                        aria-pressed={escolhido === h.valor}
+                        onClick={() => escolher(h.valor)}
+                    >
+                        {h.hora}
+                    </button>
+                ))}
+            </div>
+        </section>
+    ));
+}
+
+function Dias({
+    data,
+    hoje,
+    ultimoDia,
+    escolher,
+    tema,
+    diasDeAtendimento,
+}: {
+    data: string;
+    hoje: string;
+    ultimoDia: string;
+    escolher: (dia: string) => void;
+    tema: CSSProperties;
+    diasDeAtendimento: number[];
+}) {
+    // Só um aviso visual: bloqueios e folgas ainda podem mudar o dia, então continua clicável
+    const fechado = (dia: string) =>
+        !diasDeAtendimento.includes(new Date(dia + 'T00:00:00Z').getUTCDay());
     const desktop = useSyncExternalStore(
         observarTela,
         () => telaAmpla?.matches ?? false,
         () => false,
     );
-    // As semanas começam em hoje. Selecionar um dia mantém a faixa no lugar.
+    const tamanho = desktop ? 7 : 5;
     const distancia = (Date.parse(data) - Date.parse(hoje)) / 86400000;
-    const inicio = desktop
-        ? somarDias(data, -(distancia % 7))
-        : data > somarDias(hoje, 4)
-          ? data
-          : hoje;
-    const dias = Array.from({ length: desktop ? 7 : 5 }, (_, i) =>
+    const inicio = somarDias(data, -(distancia % tamanho));
+    const dias = Array.from({ length: tamanho }, (_, i) =>
         somarDias(inicio, i),
     ).filter((d) => d <= ultimoDia);
     return (
         <>
             <div className="between">
-                {!desktop && (
-                    <b className="data">{mesAno.format(new Date(data))}</b>
-                )}
-                {desktop && (
-                    <div className="data">
-                        <button
-                            className="atalho"
-                            aria-label="Semana anterior"
-                            disabled={inicio <= hoje}
-                            onClick={() => escolher(somarDias(inicio, -7))}
-                        >
-                            <ChevronLeft size={18} />
-                        </button>
-                        <span>{mesAno.format(new Date(data))}</span>
-                        <button
-                            className="atalho"
-                            aria-label="Próxima semana"
-                            disabled={somarDias(inicio, 7) > ultimoDia}
-                            onClick={() => escolher(somarDias(inicio, 7))}
-                        >
-                            <ChevronRight size={18} />
-                        </button>
-                    </div>
-                )}
-                <label className="data">
-                    <input
-                        id="outra-data"
-                        aria-label="Outra data"
-                        type="date"
-                        min={hoje}
-                        max={ultimoDia}
-                        value={data}
-                        onChange={(e) => {
-                            if (e.target.value && e.target.validity.valid)
-                                escolher(e.target.value);
-                        }}
-                    />
-                </label>
+                <div className="data">
+                    <button
+                        aria-label="Dias anteriores"
+                        disabled={inicio <= hoje}
+                        onClick={() => escolher(somarDias(inicio, -tamanho))}
+                    >
+                        <ChevronLeft />
+                    </button>
+                    <b>{mesAno.format(new Date(data))}</b>
+                    <button
+                        aria-label="Próximos dias"
+                        disabled={somarDias(inicio, tamanho) > ultimoDia}
+                        onClick={() => escolher(somarDias(inicio, tamanho))}
+                    >
+                        <ChevronRight />
+                    </button>
+                </div>
+                <Calendario
+                    {...{ data, hoje, ultimoDia, escolher, tema, fechado }}
+                />
             </div>
             <div className={desktop ? 'opcoes days semana' : 'opcoes days'}>
                 {dias.map((dia) => (
                     <button
                         className="option"
                         key={dia}
-                        aria-label={formatarDiaLongo(dia)}
+                        aria-label={
+                            formatarDiaLongo(dia) +
+                            (fechado(dia) ? ', sem atendimento' : '')
+                        }
+                        data-fechado={fechado(dia) || undefined}
                         aria-pressed={dia === data}
                         onClick={() => escolher(dia)}
                     >
@@ -542,7 +664,9 @@ function Dias({
                                 ? 'Hoje'
                                 : formatarDiaCurto(dia).split('.')[0]}
                         </small>
-                        <b>{dia.slice(8)}</b>
+                        <b>
+                            {dia.slice(8)}/{dia.slice(5, 7)}
+                        </b>
                     </button>
                 ))}
             </div>
@@ -588,18 +712,26 @@ export default function Agendar({
     selecao,
     hoje,
     ultimoDia,
+    diasDeAtendimento,
     horarios,
     assistente,
 }: Props) {
     const [hora, setHora] = useState<string | null>(null);
     const [painel, setPainel] = useState<Painel | null>(null);
     const [carregando, setCarregando] = useState(false);
-    const [expandido, setExpandido] = useState(false);
+
     const exemplo = negocio.slug === 'barbearia-exemplo';
     const tema = {
         ...temaAgendamento(negocio.cor),
         ...(negocio.cor && negocio.cor.toLowerCase() !== '#172846'
-            ? { '--accent': 'color-mix(in srgb, var(--marca) 48%, #111623)' }
+            ? {
+                  '--accent': 'color-mix(in srgb, var(--marca) 48%, #111623)',
+                  '--ice': 'color-mix(in srgb, var(--marca) 32%, #fff)',
+                  '--gelo': 'color-mix(in srgb, var(--marca) 14%, #fff)',
+                  '--tinta': 'color-mix(in srgb, var(--marca) 70%, #000)',
+                  '--sobre-acento':
+                      'color-mix(in srgb, var(--marca) 10%, #fff)',
+              }
             : {}),
     };
     const [revisao, setRevisao] = useState(false);
@@ -667,7 +799,6 @@ export default function Agendar({
                     if (catalogo)
                         document.getElementById('servicos')?.scrollIntoView();
                     setHora(null);
-                    setExpandido(false);
                 },
                 onFinish: () => setCarregando(false),
             },
@@ -758,7 +889,10 @@ export default function Agendar({
                 </header>
                 <main className={'main ' + (revisao ? 'step-review' : '')}>
                     <div id="servicos">
-                        <div className="steps">
+                        <div
+                            className="steps"
+                            aria-label="Etapas do agendamento"
+                        >
                             {['Serviços', 'Horário', 'Revisão'].map(
                                 (nome, i) => (
                                     <div key={nome} className="passo">
@@ -773,225 +907,295 @@ export default function Agendar({
                                                 etapa === i ? 'step' : undefined
                                             }
                                         >
-                                            <b>{i < etapa ? '✓' : i + 1}</b>
+                                            <b key={etapa}>
+                                                {i < etapa ? '✓' : i + 1}
+                                            </b>
                                             {nome}
                                         </span>
                                     </div>
                                 ),
                             )}
                         </div>
-                        {catalogo ? (
-                            <Catalogo
-                                {...{ servicos, ids, exemplo, alternar }}
-                            />
-                        ) : revisao ? (
-                            <>
-                                <h2>Confira sua escolha</h2>
-                                {servico && horario ? (
-                                    <>
-                                        <div className="recap">
-                                            <div className="alinhado">
-                                                <Store />
-                                                {negocio.nome}
-                                            </div>
-                                            <div className="alinhado">
-                                                <Users />
-                                                {profissional?.nome ??
-                                                    'Sem preferência'}
-                                            </div>
-                                            <div className="alinhado">
-                                                <CalendarDays />
-                                                {formatarDiaLongo(data)}
-                                            </div>
-                                            <div className="alinhado">
-                                                <Clock />
-                                                {horario.hora} – {fim}
-                                            </div>
-                                            <button
-                                                className="back"
-                                                onClick={() =>
-                                                    setRevisao(false)
-                                                }
-                                            >
-                                                <ArrowLeft />
-                                                Alterar horário
-                                            </button>
-                                        </div>
-                                        <div className="confirmacao">
-                                            <RevisaoAgendamento
-                                                adicionais={ids.slice(1)}
-                                                slug={negocio.slug}
-                                                servico={servico}
-                                                profissional={profissional}
-                                                horarioEscolhido={horario}
-                                            />
-                                        </div>
-                                    </>
-                                ) : (
-                                    <button
-                                        className="back"
-                                        onClick={() => setRevisao(false)}
-                                    >
-                                        Horário indisponível. Escolher outro
-                                        horário
-                                    </button>
-                                )}
-                            </>
-                        ) : (
-                            <fieldset
-                                disabled={carregando}
-                                aria-busy={carregando}
-                                className="min-w-0"
-                            >
-                                <div className="between">
-                                    <h2>Escolha o horário</h2>
-                                    <button className="back" onClick={voltar}>
-                                        <ArrowLeft />
-                                        Serviços
-                                    </button>
-                                </div>
-                                {!profissionais.length ? (
-                                    <p className="empty" role="alert">
-                                        Nenhum profissional realiza todos esses
-                                        serviços juntos. Altere a seleção ou
-                                        faça reservas separadas.
-                                    </p>
-                                ) : (
-                                    servico && (
+                        <div key={etapa} className="etapa-conteudo">
+                            {catalogo ? (
+                                <Catalogo
+                                    {...{ servicos, ids, exemplo, alternar }}
+                                />
+                            ) : revisao ? (
+                                <>
+                                    <div className="between">
+                                        <h2>Revise sua reserva</h2>
+                                        <button
+                                            className="back"
+                                            onClick={() => setRevisao(false)}
+                                        >
+                                            <ArrowLeft />
+                                            Alterar horário
+                                        </button>
+                                    </div>
+                                    {servico && horario ? (
                                         <>
-                                            <p className="hint">
-                                                Horários que comportam{' '}
-                                                {formatarDuracao(
-                                                    servico.duracao_minutos,
-                                                )}{' '}
-                                                com o mesmo profissional.
-                                            </p>
-                                            <b>Profissional</b>
-                                            <div className="opcoes">
-                                                <button
-                                                    className="option"
-                                                    aria-pressed={!profissional}
-                                                    onClick={() =>
-                                                        escolher({
-                                                            profissional: null,
-                                                        })
-                                                    }
-                                                >
-                                                    <span className="center avatar">
-                                                        <Users />
-                                                    </span>
-                                                    Sem preferência
-                                                </button>
-                                                {profissionais.map((p) => (
+                                            <div className="recap">
+                                                <div className="quando">
+                                                    <CalendarDays />
+                                                    <div>
+                                                        <b>
+                                                            {formatarDiaLongo(
+                                                                data,
+                                                            )}
+                                                        </b>
+                                                        <span>
+                                                            <Clock />{' '}
+                                                            {horario.hora} –{' '}
+                                                            {fim} ·{' '}
+                                                            {formatarDuracao(
+                                                                servico.duracao_minutos,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="detalhes">
+                                                    <div>
+                                                        <Store />
+                                                        <div>
+                                                            <small>
+                                                                Estabelecimento
+                                                            </small>
+                                                            <b>
+                                                                {negocio.nome}
+                                                            </b>
+                                                            {negocio.endereco && (
+                                                                <small>
+                                                                    {
+                                                                        negocio.endereco
+                                                                    }
+                                                                </small>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        {profissional ? (
+                                                            <FotoProfissional
+                                                                p={profissional}
+                                                                exemplo={
+                                                                    exemplo
+                                                                }
+                                                            />
+                                                        ) : (
+                                                            <Users />
+                                                        )}
+                                                        <div>
+                                                            <small>
+                                                                Profissional
+                                                            </small>
+                                                            <b>
+                                                                {profissional?.nome ??
+                                                                    'Sem preferência'}
+                                                            </b>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="resumo-mobile">
+                                                    {itens.map((item) => (
+                                                        <div
+                                                            className="between"
+                                                            key={item.id}
+                                                        >
+                                                            <span>
+                                                                {item.nome}
+                                                            </span>
+                                                            <span>
+                                                                {formatarPreco(
+                                                                    item.preco_centavos,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                    <div className="between">
+                                                        <b>Total</b>
+                                                        <b>
+                                                            {formatarPreco(
+                                                                servico.preco_centavos,
+                                                            )}
+                                                        </b>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="confirmacao">
+                                                <h2>Seus dados</h2>
+                                                <p className="hint">
+                                                    Enviaremos a confirmação e o
+                                                    link para gerenciar sua
+                                                    reserva por e-mail.
+                                                </p>
+                                                <RevisaoAgendamento
+                                                    adicionais={ids.slice(1)}
+                                                    slug={negocio.slug}
+                                                    servico={servico}
+                                                    profissional={profissional}
+                                                    horarioEscolhido={horario}
+                                                />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <button
+                                            className="back"
+                                            onClick={() => setRevisao(false)}
+                                        >
+                                            Horário indisponível. Escolher outro
+                                            horário
+                                        </button>
+                                    )}
+                                </>
+                            ) : (
+                                <fieldset
+                                    disabled={carregando}
+                                    aria-busy={carregando}
+                                    className="min-w-0"
+                                >
+                                    <div className="between">
+                                        <h2>Escolha o horário</h2>
+                                        <button
+                                            className="back"
+                                            onClick={voltar}
+                                        >
+                                            <ArrowLeft />
+                                            Serviços
+                                        </button>
+                                    </div>
+                                    {!profissionais.length ? (
+                                        <p className="empty" role="alert">
+                                            Nenhum profissional realiza todos
+                                            esses serviços juntos. Altere a
+                                            seleção ou faça reservas separadas.
+                                        </p>
+                                    ) : (
+                                        servico && (
+                                            <>
+                                                <p className="hint">
+                                                    Horários que comportam{' '}
+                                                    {formatarDuracao(
+                                                        servico.duracao_minutos,
+                                                    )}{' '}
+                                                    com o mesmo profissional.
+                                                </p>
+                                                <b>Profissional</b>
+                                                <div className="opcoes">
                                                     <button
                                                         className="option"
-                                                        key={p.id}
                                                         aria-pressed={
-                                                            p.id ===
-                                                            profissional?.id
+                                                            !profissional
                                                         }
                                                         onClick={() =>
                                                             escolher({
                                                                 profissional:
-                                                                    p.id,
+                                                                    null,
                                                             })
                                                         }
                                                     >
-                                                        <FotoProfissional
-                                                            p={p}
-                                                            exemplo={exemplo}
-                                                        />
-                                                        {p.nome}
+                                                        <span className="center avatar">
+                                                            <Users />
+                                                        </span>
+                                                        Sem preferência
                                                     </button>
-                                                ))}
-                                            </div>
-                                            <Dias
-                                                {...{ data, hoje, ultimoDia }}
-                                                escolher={(dia) =>
-                                                    escolher({ data: dia })
-                                                }
-                                            />
-                                            <div className="between">
-                                                <b>Horários livres</b>
-                                                {horarios.length > 6 && (
-                                                    <button
-                                                        className="back"
-                                                        onClick={() =>
-                                                            setExpandido(
-                                                                !expandido,
-                                                            )
-                                                        }
-                                                        aria-expanded={
-                                                            expandido
-                                                        }
-                                                    >
-                                                        {expandido
-                                                            ? 'Mostrar menos'
-                                                            : `Ver todos (${horarios.length})`}
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <div role="status">
-                                                {carregando
-                                                    ? 'Atualizando horários…'
-                                                    : !selecao.data
-                                                      ? 'Selecione uma data válida.'
-                                                      : !horarios.length && (
-                                                            <>
-                                                                Nenhum horário
-                                                                livre neste dia.{' '}
-                                                                {data <
-                                                                    ultimoDia && (
-                                                                    <button
-                                                                        className="back"
-                                                                        onClick={() =>
-                                                                            escolher(
-                                                                                {
-                                                                                    data: somarDias(
-                                                                                        data,
-                                                                                        1,
-                                                                                    ),
-                                                                                },
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        Ver dia
-                                                                        seguinte
-                                                                    </button>
-                                                                )}
-                                                            </>
-                                                        )}
-                                            </div>
-                                            <div className="opcoes horas">
-                                                {horarios
-                                                    .filter(
-                                                        (h, i) =>
-                                                            expandido ||
-                                                            i < 6 ||
-                                                            h.valor === hora,
-                                                    )
-                                                    .map((h) => (
+                                                    {profissionais.map((p) => (
                                                         <button
                                                             className="option"
-                                                            key={h.valor}
-                                                            data-test={`horario-${h.hora}`}
+                                                            key={p.id}
                                                             aria-pressed={
-                                                                horario?.valor ===
-                                                                h.valor
+                                                                p.id ===
+                                                                profissional?.id
                                                             }
                                                             onClick={() =>
-                                                                setHora(h.valor)
+                                                                escolher({
+                                                                    profissional:
+                                                                        p.id,
+                                                                })
                                                             }
                                                         >
-                                                            {h.hora}
+                                                            <FotoProfissional
+                                                                p={p}
+                                                                exemplo={
+                                                                    exemplo
+                                                                }
+                                                            />
+                                                            {p.nome}
                                                         </button>
                                                     ))}
-                                            </div>
-                                        </>
-                                    )
-                                )}
-                            </fieldset>
-                        )}
+                                                </div>
+                                                <Dias
+                                                    {...{
+                                                        data,
+                                                        hoje,
+                                                        ultimoDia,
+                                                        tema,
+                                                        diasDeAtendimento,
+                                                    }}
+                                                    escolher={(dia) =>
+                                                        escolher({ data: dia })
+                                                    }
+                                                />
+                                                <div className="between">
+                                                    <b>Horários livres</b>
+                                                    {/* Sem contador enquanto carrega ou quando não há horário */}
+                                                    {!carregando &&
+                                                        horarios.length > 0 && (
+                                                            <small>
+                                                                {
+                                                                    horarios.length
+                                                                }{' '}
+                                                                {horarios.length ===
+                                                                1
+                                                                    ? 'opção'
+                                                                    : 'opções'}
+                                                            </small>
+                                                        )}
+                                                </div>
+                                                <div role="status">
+                                                    {carregando
+                                                        ? 'Atualizando horários…'
+                                                        : !selecao.data
+                                                          ? 'Selecione uma data válida.'
+                                                          : !horarios.length && (
+                                                                <>
+                                                                    Nenhum
+                                                                    horário
+                                                                    livre neste
+                                                                    dia.{' '}
+                                                                    {data <
+                                                                        ultimoDia && (
+                                                                        <button
+                                                                            className="back"
+                                                                            onClick={() =>
+                                                                                escolher(
+                                                                                    {
+                                                                                        data: somarDias(
+                                                                                            data,
+                                                                                            1,
+                                                                                        ),
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            Ver
+                                                                            dia
+                                                                            seguinte
+                                                                        </button>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                </div>
+                                                <HorariosPorPeriodo
+                                                    horarios={horarios}
+                                                    escolhido={horario?.valor}
+                                                    escolher={setHora}
+                                                />
+                                            </>
+                                        )
+                                    )}
+                                </fieldset>
+                            )}
+                        </div>
                     </div>
                     <aside
                         ref={medirResumo}
@@ -1094,12 +1298,20 @@ export default function Agendar({
                                 }
                             }}
                         >
-                            {catalogo
-                                ? 'Ver horários'
-                                : revisao
-                                  ? 'Voltar aos serviços'
-                                  : 'Revisar reserva'}
-                            <ArrowRight />
+                            {/* Na revisão vira uma volta discreta, para não competir com Confirmar */}
+                            {revisao ? (
+                                <>
+                                    <ArrowLeft />
+                                    Alterar serviços
+                                </>
+                            ) : (
+                                <>
+                                    {catalogo
+                                        ? 'Ver horários'
+                                        : 'Revisar reserva'}
+                                    <ArrowRight />
+                                </>
+                            )}
                         </button>
                     </aside>
                 </main>
@@ -1185,7 +1397,9 @@ export default function Agendar({
                         'Qual o próximo horário livre?',
                     ]}
 
-                    className="bia-agenda"
+                    className={
+                        catalogo ? 'bia-agenda' : 'bia-agenda bia-rodape'
+                    }
                 />
             )}
         </>

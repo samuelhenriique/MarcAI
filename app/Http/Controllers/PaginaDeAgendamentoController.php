@@ -7,6 +7,7 @@ use App\Exceptions\HorarioIndisponivel;
 use App\Http\Controllers\Concerns\MontaOpcoesDeAgendamento;
 use App\Http\Requests\AgendarRequest;
 use App\Models\Agendamento;
+use App\Models\HorarioAtendimento;
 use App\Models\Negocio;
 use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
@@ -115,6 +116,13 @@ class PaginaDeAgendamentoController extends Controller
             ],
             'hoje' => $hoje->toDateString(),
             'ultimoDia' => $ultimoDia->toDateString(),
+            // Dias da semana (0 = domingo) em que alguém atende a seleção, para o calendário
+            'diasDeAtendimento' => HorarioAtendimento::withoutGlobalScope(EscopoDoNegocio::class)
+                ->whereIn('profissional_id', $profissional ? [$profissional->id] : $profissionais->pluck('id')->all())
+                ->distinct()
+                ->orderBy('dia_semana')
+                ->pluck('dia_semana')
+                ->all(),
             'horarios' => $servico && $data
                 ? $this->horariosParaTela($horariosLivres, $servico, $profissional, $data)
                 : [],

@@ -364,3 +364,14 @@ test('limita quantos serviços cabem numa reserva', function () {
         ->assertSessionHasErrors('servicos');
     $this->assertDatabaseCount('agendamentos', 0);
 });
+
+test('informa os dias da semana em que alguém atende, para o calendário', function () {
+    // A Ana atende na segunda; o Beto, na segunda e na quarta
+    $beto = profissionalDaSegunda($this->negocio, $this->corte, 'Beto', '09:00', '11:00');
+    HorarioAtendimento::factory()->doProfissional($beto)->noDia(3, '09:00', '11:00')->create();
+
+    $this->get(route('publico.show', 'barbearia'))
+        ->assertInertia(fn ($page) => $page->where('diasDeAtendimento', [1, 3]));
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'profissional' => $this->ana->id]))
+        ->assertInertia(fn ($page) => $page->where('diasDeAtendimento', [1]));
+});
