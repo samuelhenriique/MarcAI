@@ -10,10 +10,16 @@ import {
     CreditCard,
     Link2,
     Send,
+    X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
+import {
+    AvatarRecepcionista,
+    NOME_DA_RECEPCIONISTA,
+} from '@/components/publico/avatar-recepcionista';
 import './welcome.css';
 import { dashboard, login, register } from '@/routes';
 import { formatarPreco, formatarDuracao } from '@/lib/formatacao';
@@ -28,23 +34,21 @@ const PASSOS = [
     {
         titulo: 'Configure sua agenda',
         texto: 'Defina serviços, preços e horários de cada profissional.',
+        Miniatura: MiniaturaPainel,
     },
     {
         titulo: 'Compartilhe seu link',
         texto: 'Coloque sua página na bio do Instagram ou envie pelo WhatsApp.',
+        Miniatura: MiniaturaLink,
     },
     {
         titulo: 'Receba as reservas',
         texto: 'O horário entra na sua agenda e o cliente recebe a confirmação por e-mail.',
+        Miniatura: MiniaturaAgenda,
     },
 ];
 
 const RECURSOS: { icone: LucideIcon; titulo: string; texto: string }[] = [
-    {
-        icone: Bot,
-        titulo: 'Assistente com IA',
-        texto: 'O cliente marca, remarca ou cancela conversando. Nada muda sem ele tocar em confirmar.',
-    },
     {
         icone: Link2,
         titulo: 'Remarcar sem ligar',
@@ -93,98 +97,283 @@ const servicos = [
     },
 ];
 
+// Cores que o negócio pode escolher em "Personalizar página"
+const CORES = [
+    { nome: 'Azul', valor: '#2b5591' },
+    { nome: 'Verde', valor: '#0f766e' },
+    { nome: 'Vinho', valor: '#8e2747' },
+    { nome: 'Âmbar', valor: '#b45f0a' },
+];
+
+type Modo = 'tela' | 'conversa' | 'concluida';
+
 function Demonstracao() {
     const [servico, setServico] = useState(servicos[0]);
     const [hora, setHora] = useState(servicos[0].horarios[1]);
-    const [concluida, setConcluida] = useState(false);
+    const [modo, setModo] = useState<Modo>('tela');
+    const [cor, setCor] = useState(CORES[0]);
+    const [convite, setConvite] = useState(true);
+
+    const conversar = () => {
+        setServico(servicos[0]);
+        setHora('10:30');
+        setConvite(false);
+        setModo('conversa');
+    };
+
     return (
-        <section className="amostra" aria-label="Simulador de agendamento">
-            <div className="fachada">
-                <span>Demonstração</span>
-                <h2>Barbearia Central</h2>
-            </div>
-            <div className="simulador">
-                {concluida ? (
-                    <div className="resultado" role="status">
-                        <Check size={32} />
-                        <h3>Simulação concluída</h3>
-                        <p>
-                            {servico.nome} às {hora} ·{' '}
-                            {formatarDuracao(servico.minutos)} ·{' '}
-                            {formatarPreco(servico.preco)}
-                        </p>
-                        <small>Nenhuma reserva foi criada.</small>
+        <div
+            className="vitrine"
+            style={{ '--marca': cor.valor } as CSSProperties}
+        >
+            <section className="amostra" aria-label="Simulador de agendamento">
+                <div className="fachada">
+                    <span>Demonstração</span>
+                    <h2>Barbearia Central</h2>
+                    <div
+                        className="cores"
+                        role="radiogroup"
+                        aria-label="Cor da página"
+                    >
+                        {CORES.map((item) => (
+                            <button
+                                key={item.nome}
+                                role="radio"
+                                aria-checked={item === cor}
+                                aria-label={item.nome}
+                                title={item.nome}
+                                style={{ background: item.valor }}
+                                onClick={() => setCor(item)}
+                            />
+                        ))}
                     </div>
-                ) : (
-                    <>
-                        <fieldset>
-                            <legend>Escolha o serviço</legend>
-                            <div className="opcoes-servico">
-                                {servicos.map((item, i) => (
-                                    <button
-                                        key={item.nome}
-                                        aria-pressed={item === servico}
-                                        onClick={() => {
-                                            setServico(item);
-                                            if (!item.horarios.includes(hora))
-                                                setHora(item.horarios[0]);
-                                        }}
-                                    >
-                                        <span
-                                            className="foto"
-                                            style={{
-                                                backgroundPosition:
-                                                    i * 50 + '% 50%',
+                </div>
+                <div className="simulador" key={modo}>
+                    {modo === 'concluida' && (
+                        <Confirmacao
+                            servico={servico}
+                            hora={hora}
+                            recomecar={() => setModo('tela')}
+                        />
+                    )}
+                    {modo === 'conversa' && (
+                        <Conversa
+                            confirmar={() => setModo('concluida')}
+                            voltar={() => setModo('tela')}
+                        />
+                    )}
+                    {modo === 'tela' && (
+                        <>
+                            <fieldset>
+                                <legend>Escolha o serviço</legend>
+                                <div className="opcoes-servico">
+                                    {servicos.map((item, i) => (
+                                        <button
+                                            key={item.nome}
+                                            aria-pressed={item === servico}
+                                            onClick={() => {
+                                                setServico(item);
+                                                if (
+                                                    !item.horarios.includes(
+                                                        hora,
+                                                    )
+                                                )
+                                                    setHora(item.horarios[0]);
                                             }}
                                         >
-                                            {item === servico && (
-                                                <Check size={18} />
-                                            )}
-                                        </span>
-                                        <strong>{item.nome}</strong>
-                                        <small>
-                                            {formatarPreco(item.preco)} ·{' '}
-                                            {formatarDuracao(item.minutos)}
-                                        </small>
-                                    </button>
-                                ))}
-                            </div>
-                        </fieldset>
-                        <fieldset>
-                            <legend>Horários livres</legend>
-                            <div className="opcoes-hora">
-                                {servico.horarios.map((h) => (
-                                    <button
-                                        key={h}
-                                        aria-pressed={hora === h}
-                                        onClick={() => setHora(h)}
-                                    >
-                                        {h}
-                                    </button>
-                                ))}
-                            </div>
-                        </fieldset>
-                    </>
-                )}
-                <button
-                    className="simular"
-                    onClick={() => setConcluida(!concluida)}
-                >
-                    {concluida ? (
-                        <>
-                            Simular novamente <RotateCcw size={16} />
-                        </>
-                    ) : (
-                        <>
-                            Simular agendamento <ArrowRight size={16} />
+                                            <span
+                                                className="foto"
+                                                style={{
+                                                    backgroundPosition:
+                                                        i * 50 + '% 50%',
+                                                }}
+                                            >
+                                                {item === servico && (
+                                                    <Check size={18} />
+                                                )}
+                                            </span>
+                                            <strong>{item.nome}</strong>
+                                            <small>
+                                                {formatarPreco(item.preco)} ·{' '}
+                                                {formatarDuracao(item.minutos)}
+                                            </small>
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <fieldset>
+                                <legend>Horários livres</legend>
+                                <div className="opcoes-hora">
+                                    {servico.horarios.map((h) => (
+                                        <button
+                                            key={h}
+                                            aria-pressed={hora === h}
+                                            onClick={() => setHora(h)}
+                                        >
+                                            {h}
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <button
+                                className="simular"
+                                onClick={() => setModo('concluida')}
+                            >
+                                Simular agendamento <ArrowRight size={16} />
+                            </button>
                         </>
                     )}
+                </div>
+            </section>
+            {/* A recepcionista, como aparece na página de verdade */}
+            <div className="bia">
+                {convite && modo === 'tela' && (
+                    <div className="convite">
+                        <b>{NOME_DA_RECEPCIONISTA}</b>
+                        <button onClick={conversar}>
+                            Oi! Prefere ser atendido por mim?
+                        </button>
+                        <button
+                            className="fechar"
+                            aria-label="Fechar o convite"
+                            onClick={() => setConvite(false)}
+                        >
+                            <X size={14} />
+                        </button>
+                    </div>
+                )}
+                <button
+                    className="avatar"
+                    aria-label={`Conversar com a ${NOME_DA_RECEPCIONISTA}`}
+                    onClick={conversar}
+                >
+                    <AvatarRecepcionista className="size-14" />
                 </button>
             </div>
-        </section>
+        </div>
     );
 }
 
+function Conversa({
+    confirmar,
+    voltar,
+}: {
+    confirmar: () => void;
+    voltar: () => void;
+}) {
+    return (
+        <div className="conversa" aria-label="Conversa de exemplo com a Bia">
+            <p className="cliente">Quero cortar o cabelo amanhã de manhã</p>
+            <p className="atendente">
+                Tenho 09:00 e 10:30 com o Rafael. Qual fica melhor?
+            </p>
+            <p className="cliente">10:30</p>
+            <div className="atendente pedido">
+                <span>Posso reservar?</span>
+                <strong>Corte · amanhã às 10:30</strong>
+                <small>Rafael · 30 min · {formatarPreco(4000)}</small>
+                <div>
+                    <button className="simular" onClick={confirmar}>
+                        Confirmar
+                    </button>
+                    <button className="voltar" onClick={voltar}>
+                        Escolher na tela
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Confirmacao({
+    servico,
+    hora,
+    recomecar,
+}: {
+    servico: (typeof servicos)[number];
+    hora: string;
+    recomecar: () => void;
+}) {
+    return (
+        <div className="resultado" role="status">
+            <Check size={30} />
+            <h3>Reserva confirmada</h3>
+            <p>
+                {servico.nome} às {hora} · {formatarDuracao(servico.minutos)} ·{' '}
+                {formatarPreco(servico.preco)}
+            </p>
+            {/* O que o cliente recebe na véspera */}
+            <div className="aviso-telegram">
+                <Send size={16} />
+                <div>
+                    <b>Lembrete pelo Telegram</b>
+                    <p>
+                        Amanhã às {hora}: {servico.nome} na Barbearia Central.
+                    </p>
+                    <span>
+                        <i>Confirmar presença</i>
+                        <i>Remarcar</i>
+                    </span>
+                </div>
+            </div>
+            <small>Simulação: nenhuma reserva foi criada.</small>
+            <button className="voltar" onClick={recomecar}>
+                <RotateCcw size={14} /> Simular novamente
+            </button>
+        </div>
+    );
+}
+
+function MiniaturaPainel() {
+    return (
+        <div className="miniatura painel" aria-hidden="true">
+            {[
+                ['Corte', 'R$ 40'],
+                ['Barba', 'R$ 25'],
+                ['Corte e barba', 'R$ 60'],
+            ].map(([nome, preco], i) => (
+                <div key={nome}>
+                    <span>{nome}</span>
+                    <span>{preco}</span>
+                    <i data-ligado={i !== 1 || undefined} />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function MiniaturaLink() {
+    return (
+        <div className="miniatura link" aria-hidden="true">
+            <div className="mensagem">
+                Agende seu horário por aqui 👇
+                <span>
+                    <Link2 size={13} /> marcai.app/b/barbearia-central
+                </span>
+            </div>
+        </div>
+    );
+}
+
+function MiniaturaAgenda() {
+    return (
+        <div className="miniatura agenda" aria-hidden="true">
+            <div>
+                <time>09:00</time>
+                <span>Barba · Lucas</span>
+            </div>
+            <div className="nova">
+                <time>10:30</time>
+                <span>Corte · João</span>
+                <em>Nova</em>
+            </div>
+            <div>
+                <time>14:00</time>
+                <span className="livre">Livre</span>
+            </div>
+        </div>
+    );
+}
 export default function Welcome({ exemplo }: Props) {
     const { auth } = usePage().props;
 
@@ -221,7 +410,6 @@ export default function Welcome({ exemplo }: Props) {
                 <main>
                     <div className="largura abertura">
                         <div className="chamada">
-                            <div className="rotulo">Agendamento online</div>
                             <h1>
                                 Seu cliente agenda.
                                 <br />
@@ -260,20 +448,54 @@ export default function Welcome({ exemplo }: Props) {
                         <div className="largura">
                             <h2>Como funciona</h2>
                             <ol>
-                                {PASSOS.map(({ titulo, texto }, i) => (
-                                    <li key={titulo}>
-                                        <div className="numero">
-                                            <span>0{i + 1}</span>
-                                        </div>
-                                        <h3>{titulo}</h3>
-                                        <p>{texto}</p>
-                                    </li>
-                                ))}
+                                {PASSOS.map(
+                                    ({ titulo, texto, Miniatura }, i) => (
+                                        <li key={titulo}>
+                                            <Miniatura />
+                                            <div className="numero">
+                                                <span>0{i + 1}</span>
+                                            </div>
+                                            <h3>{titulo}</h3>
+                                            <p>{texto}</p>
+                                        </li>
+                                    ),
+                                )}
                             </ol>
                         </div>
                     </section>
                     <section className="largura" id="recursos">
                         <h2>Recursos para o dia a dia</h2>
+                        <div className="destaque-ia">
+                            <div>
+                                <Bot size={22} />
+                                <h3>
+                                    Uma recepcionista que atende a qualquer hora
+                                </h3>
+                                <p>
+                                    A {NOME_DA_RECEPCIONISTA} conversa com o
+                                    cliente na sua página: consulta horários,
+                                    marca, remarca e cancela. Nada muda na
+                                    agenda sem o cliente tocar em confirmar.
+                                </p>
+                            </div>
+                            <div className="pedido-remarcar" aria-hidden="true">
+                                <p className="cliente">
+                                    Consigo passar meu horário para sexta?
+                                </p>
+                                <div className="atendente pedido">
+                                    <span>Mover seu horário?</span>
+                                    <strong>
+                                        Qui 10:30 <ArrowRight size={14} /> Sex
+                                        14:00
+                                    </strong>
+                                    <small>Corte · Rafael</small>
+                                    <div>
+                                        <i className="sim">Confirmar</i>
+                                        <i>Manter</i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <dl>
                             {RECURSOS.map(({ icone: Icone, titulo, texto }) => (
                                 <div key={titulo}>
@@ -285,6 +507,35 @@ export default function Welcome({ exemplo }: Props) {
                                 </div>
                             ))}
                         </dl>
+                    </section>
+                    <section className="final">
+                        <div className="largura">
+                            <h2>Sua página de agendamento pronta hoje.</h2>
+                            <p>
+                                Cadastre os serviços e os horários, escolha a
+                                cor e compartilhe o link.
+                            </p>
+                            <div className="acoes">
+                                <Link
+                                    className="botao"
+                                    href={auth.user ? dashboard() : register()}
+                                >
+                                    {auth.user
+                                        ? 'Abrir o painel'
+                                        : 'Criar minha agenda'}{' '}
+                                    <ArrowRight size={18} />
+                                </Link>
+                                {exemplo && (
+                                    <Link
+                                        className="botao secundario"
+                                        href={show(exemplo)}
+                                    >
+                                        Ver página de exemplo{' '}
+                                        <ArrowUpRight size={17} />
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
                     </section>
                 </main>
                 <footer>

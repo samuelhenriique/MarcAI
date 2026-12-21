@@ -21,7 +21,6 @@
     .acoes,
     .botao,
     .simular,
-    .rotulo,
     dt,
     .numero {
         display: flex;
@@ -107,7 +106,6 @@
         padding-block: clamp(52px, 5.4vw, 92px);
         position: relative;
     }
-    .rotulo,
     .numero {
         color: #b5cdef;
         font-size: 12px;
@@ -115,12 +113,6 @@
         letter-spacing: 0.12em;
         text-transform: uppercase;
         gap: 12px;
-    }
-    .rotulo::before {
-        content: '';
-        width: 30px;
-        height: 2px;
-        background: #91add7;
     }
     h1 {
         font-size: clamp(42px, 4.65vw, 69px);
@@ -435,5 +427,475 @@
         footer .largura {
             flex-wrap: wrap;
         }
+    }
+}
+
+/* ---------- Refino: Bia, cores, miniaturas, destaque da IA e chamada final ---------- */
+.inicio-marcai {
+    h1 {
+        margin-top: 0;
+    }
+
+    /* A vitrine segura o cartão e a Bia, que fica meio para fora dele */
+    .vitrine {
+        --marca: #2b5591;
+        position: relative;
+        padding: 0 22px 58px 0;
+    }
+    .amostra {
+        box-shadow:
+            0 24px 65px #0006,
+            0 0 120px color-mix(in srgb, var(--marca) 22%, transparent);
+        transition: box-shadow 0.4s;
+    }
+    .fachada {
+        position: relative;
+    }
+    .cores {
+        position: absolute;
+        top: 16px;
+        right: 5%;
+        display: flex;
+        gap: 7px;
+        padding: 5px;
+        border-radius: 99px;
+        background: #0d1119b8;
+        border: 1px solid #ffffff2e;
+    }
+    .cores button {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        box-shadow: inset 0 0 0 1px #ffffff40;
+    }
+    .cores button[aria-checked='true'] {
+        border-color: #fff;
+    }
+    fieldset button:hover {
+        border-color: color-mix(in srgb, var(--marca) 45%, #fff);
+    }
+    fieldset button[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--marca) 55%, #1c1d21);
+        border-color: color-mix(in srgb, var(--marca) 35%, #fff);
+    }
+    fieldset button,
+    .cores button {
+        transition:
+            background-color 0.3s,
+            border-color 0.3s;
+    }
+    .foto svg {
+        background: color-mix(in srgb, var(--marca) 12%, #fff);
+        color: color-mix(in srgb, var(--marca) 70%, #000);
+    }
+
+    .bia {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        z-index: 1;
+    }
+    .bia .avatar {
+        border-radius: 50%;
+        padding: 0;
+        box-shadow:
+            0 0 0 3px #111214,
+            0 10px 26px #0008;
+        position: relative;
+    }
+    .bia .avatar::after {
+        content: '';
+        position: absolute;
+        right: 1px;
+        bottom: 1px;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px #111214;
+    }
+    .convite {
+        position: relative;
+        max-width: 230px;
+        margin-bottom: 8px;
+        padding: 10px 30px 11px 13px;
+        border-radius: 14px 14px 4px 14px;
+        background: #f7f8fb;
+        color: #121a29;
+        box-shadow: 0 12px 30px #0007;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+    .convite b {
+        display: block;
+        font-size: 12px;
+        color: #5a6070;
+    }
+    .convite button:not(.fechar) {
+        text-align: left;
+        font-weight: 600;
+    }
+    .convite .fechar {
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        color: #6b7080;
+    }
+
+    /* Conversa de exemplo */
+    .conversa,
+    .pedido-remarcar {
+        display: grid;
+        gap: 9px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+    .cliente,
+    .atendente {
+        max-width: 82%;
+        padding: 9px 13px;
+        border-radius: 14px;
+    }
+    .cliente {
+        justify-self: end;
+        background: color-mix(in srgb, var(--marca, #2b5591) 60%, #1c1d21);
+        border-bottom-right-radius: 4px;
+    }
+    .atendente {
+        justify-self: start;
+        background: #2a2b31;
+        border-bottom-left-radius: 4px;
+    }
+    .pedido {
+        display: grid;
+        gap: 2px;
+        border: 1px solid #45474f;
+    }
+    .pedido span {
+        font-size: 12px;
+        color: var(--suave);
+    }
+    .pedido strong,
+    .pedido small {
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .pedido > div {
+        display: flex;
+        gap: 8px;
+        margin-top: 9px;
+    }
+    .pedido .simular {
+        min-height: 36px;
+        padding: 0 16px;
+    }
+    .voltar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #c6c9d0;
+        font-size: 13px;
+        padding: 0 6px;
+    }
+    .voltar:hover {
+        color: #fff;
+    }
+
+    /* Resultado com o lembrete que o cliente recebe */
+    .resultado {
+        min-height: calc(16cqw + 248px);
+    }
+    .resultado h3 {
+        margin: 0;
+    }
+    .resultado > p {
+        color: #c5cad6;
+    }
+    .aviso-telegram {
+        display: flex;
+        gap: 10px;
+        text-align: left;
+        width: min(100%, 340px);
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: #22262e;
+        border: 1px solid #3a3f4a;
+        font-size: 13px;
+    }
+    .aviso-telegram > svg {
+        flex: none;
+        color: #6ab3f3;
+        margin-top: 2px;
+    }
+    .aviso-telegram p {
+        margin: 2px 0 8px;
+        color: #c5cad6;
+    }
+    .aviso-telegram span {
+        display: flex;
+        gap: 6px;
+    }
+    .aviso-telegram i,
+    .pedido-remarcar i {
+        font-style: normal;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 7px;
+        background: #31353f;
+    }
+    .resultado small {
+        padding: 0;
+        color: var(--suave);
+    }
+
+    /* Entrada suave ao trocar entre tela, conversa e confirmação */
+    @media (prefers-reduced-motion: no-preference) {
+        .simulador > * {
+            animation: surgir 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .conversa > :nth-child(2) {
+            animation-delay: 0.35s;
+        }
+        .conversa > :nth-child(3) {
+            animation-delay: 0.7s;
+        }
+        .conversa > :nth-child(4) {
+            animation-delay: 1.05s;
+        }
+        .conversa > * {
+            animation: surgir 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .convite {
+            animation: surgir 0.35s 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+    }
+    .conversa {
+        min-height: calc(16cqw + 248px);
+        align-content: start;
+    }
+
+    /* Miniaturas de "Como funciona" */
+    .miniatura {
+        height: 128px;
+        margin-bottom: 20px;
+        padding: 14px;
+        border-radius: 14px;
+        background: #121317;
+        border: 1px solid var(--linha);
+        font-size: 12.5px;
+        display: grid;
+        align-content: center;
+        gap: 7px;
+        overflow: hidden;
+    }
+    .painel > div {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #1e1f24;
+    }
+    .painel span:nth-child(2) {
+        color: var(--suave);
+    }
+    .painel i {
+        width: 26px;
+        height: 15px;
+        border-radius: 99px;
+        background: #3a3d45;
+        position: relative;
+    }
+    .painel i::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #9a9eaa;
+    }
+    .painel i[data-ligado] {
+        background: #3b6db3;
+    }
+    .painel i[data-ligado]::after {
+        left: 13px;
+        background: #fff;
+    }
+    .link {
+        justify-items: start;
+    }
+    .mensagem {
+        max-width: 92%;
+        padding: 10px 12px;
+        border-radius: 12px 12px 12px 4px;
+        background: #1f2c22;
+        line-height: 1.5;
+    }
+    .mensagem span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 4px;
+        color: #8fd0a4;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        overflow-wrap: anywhere;
+    }
+    .agenda > div {
+        display: grid;
+        grid-template-columns: 44px 1fr auto;
+        align-items: center;
+        gap: 8px;
+    }
+    .agenda time {
+        color: var(--suave);
+        font-variant-numeric: tabular-nums;
+    }
+    .agenda span {
+        padding: 5px 9px;
+        border-radius: 7px;
+        background: #1e1f24;
+        border-left: 3px solid #50545f;
+    }
+    .agenda .nova span {
+        background: #1c3252;
+        border-left-color: #8fb6f0;
+    }
+    .agenda .livre {
+        background: transparent;
+        border: 1px dashed #3a3d45;
+        color: #7c808b;
+    }
+    .agenda em {
+        font-family: inherit;
+        font-style: normal;
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 0;
+        color: #bdd3f6;
+    }
+
+    /* A IA em destaque, e os outros recursos numa grade menor */
+    .destaque-ia {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 6%;
+        align-items: center;
+        margin-top: 34px;
+        padding: clamp(24px, 3vw, 40px);
+        border-radius: 20px;
+        background: linear-gradient(135deg, #1a2436, #17181c 70%);
+        border: 1px solid #2f3a4d;
+    }
+    .destaque-ia > div:first-child > svg {
+        color: #b5cdef;
+    }
+    .destaque-ia h3 {
+        font-size: clamp(22px, 2vw, 28px);
+        letter-spacing: -0.035em;
+        margin: 14px 0 10px;
+    }
+    .destaque-ia p {
+        color: #bdc1cc;
+        line-height: 1.65;
+        max-width: 470px;
+    }
+    .pedido-remarcar .cliente {
+        background: #2b4a78;
+    }
+    .pedido-remarcar .sim {
+        background: #f7f8fb;
+        color: #121a29;
+        font-weight: 600;
+    }
+    #recursos dl {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 28px 3%;
+    }
+    #recursos dt {
+        font-size: 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    #recursos dd {
+        font-size: 14px;
+    }
+
+    /* Chamada final */
+    .final {
+        border-top: 1px solid var(--linha);
+        background: radial-gradient(
+            ellipse at 50% 120%,
+            #1d3254 0%,
+            #111214 65%
+        );
+        padding-block: clamp(56px, 7vw, 104px);
+        text-align: center;
+    }
+    .final h2 {
+        font-size: clamp(30px, 3.4vw, 48px);
+    }
+    .final p {
+        color: #bdc1cc;
+        margin-top: 12px;
+        font-size: 17px;
+    }
+    .final .acoes {
+        justify-content: center;
+    }
+
+    @media (max-width: 1100px) {
+        #recursos dl {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+    @media (max-width: 900px) {
+        .destaque-ia {
+            grid-template-columns: 1fr;
+            gap: 26px;
+        }
+        #recursos dl {
+            grid-template-columns: 1fr 1fr;
+        }
+        .vitrine {
+            padding-right: 10px;
+        }
+    }
+    @media (max-width: 520px) {
+        #recursos dl {
+            grid-template-columns: 1fr;
+        }
+        .convite {
+            max-width: 190px;
+            font-size: 13px;
+        }
+        .cores {
+            top: 12px;
+            gap: 5px;
+        }
+        .cores button {
+            width: 18px;
+            height: 18px;
+        }
+        .final .acoes {
+            display: grid;
+        }
+    }
+}
+@keyframes surgir {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
     }
 }
