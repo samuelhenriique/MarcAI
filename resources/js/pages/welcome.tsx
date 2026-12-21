@@ -355,17 +355,38 @@ function MiniaturaLink() {
     );
 }
 
+// O horário das 10:30 começa livre e é reservado quando a miniatura aparece na tela
 function MiniaturaAgenda() {
+    const [chegou, setChegou] = useState(false);
+    const observar = (elemento: HTMLDivElement | null) => {
+        if (!elemento) return;
+        const observador = new IntersectionObserver(
+            ([entrada]) => {
+                if (!entrada.isIntersecting) return;
+                observador.disconnect();
+                setTimeout(() => setChegou(true), 500);
+            },
+            { threshold: 0.6 },
+        );
+        observador.observe(elemento);
+        return () => observador.disconnect();
+    };
     return (
-        <div className="miniatura agenda" aria-hidden="true">
+        <div className="miniatura agenda" aria-hidden="true" ref={observar}>
             <div>
                 <time>09:00</time>
                 <span>Barba · Lucas</span>
             </div>
-            <div className="nova">
+            <div className={chegou ? 'nova' : undefined}>
                 <time>10:30</time>
-                <span>Corte · João</span>
-                <em>Nova</em>
+                {chegou ? (
+                    <>
+                        <span>Corte · João</span>
+                        <em>Nova</em>
+                    </>
+                ) : (
+                    <span className="livre">Livre</span>
+                )}
             </div>
             <div>
                 <time>14:00</time>
