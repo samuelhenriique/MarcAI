@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\StatusAgendamento;
 use App\Enums\StatusPagamento;
+use App\Models\Agendamento;
 use App\Models\Pagamento;
+use App\Models\Scopes\EscopoDoNegocio;
 use App\Services\MercadoPago\AtualizarPagamento;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -49,7 +52,23 @@ class ExpirarReservas extends Command
             }
         }
 
+        // Sinal aprovado com a reserva ainda pendente (o processo parou no meio): acerta
+        $presos = Pagamento::query()
+            ->where('status', StatusPagamento::Aprovado)
+            ->whereIn('agendamento_id', Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
+                ->where('status', StatusAgendamento::Pendente)
+                ->select('id'))
+            ->get();
+
+        foreach ($presos as $pagamento) {
+            $atualizar->acertar($pagamento);
+        }
+
         $this->info("Reservas canceladas por falta de sinal: {$cancelados}.");
+
+        if ($presos->isNotEmpty()) {
+            $this->info("Sinais aprovados com a reserva pendente, acertados: {$presos->count()}.");
+        }
 
         return self::SUCCESS;
     }

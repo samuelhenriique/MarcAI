@@ -14,6 +14,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Models\Usuario;
 use App\Services\HorariosLivres;
+use App\Services\MercadoPago\AtualizarPagamento;
 use App\Services\MercadoPago\MercadoPago;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
@@ -101,6 +102,8 @@ function pagamentoNoMercadoPago(Pagamento $pagamento, string $status = 'approved
         'external_reference' => MercadoPago::referencia($pagamento),
         'transaction_amount' => $pagamento->valor_centavos / 100,
         'currency_id' => 'BRL',
+        // Como o Mercado Pago informa: a hora da aprovação, com o fuso
+        'date_approved' => $status === 'approved' ? now()->setTimezone('America/Manaus')->format('Y-m-d\TH:i:s.vP') : null,
         ...$extra,
     ];
     $mp = test()->mp;
@@ -418,6 +421,69 @@ describe('expiração', function () {
         $this->artisan('pagamentos:expirar')->assertSuccessful();
 
         expect($agendamento->fresh()->status)->toBe(StatusAgendamento::Confirmado);
+    });
+
+    test('vale a hora em que o cliente pagou: até o fim do prazo confirma, depois devolve', function (int $minutosDoPrazo, StatusAgendamento $esperado, bool $devolve) {
+        $agendamento = reservarCorte();
+        $sinal = sinalDe($agendamento);
+        $pagouEm = $sinal->expira_em->copy()->addMinutes($minutosDoPrazo);
+
+        // O aviso chega 2 minutos depois do prazo, antes de o comando rodar
+        $this->travelTo($sinal->expira_em->copy()->addMinutes(2));
+        app(AtualizarPagamento::class)->aplicar(pagamentoNoMercadoPago($sinal, extra: ['date_approved' => $pagouEm->toIso8601String()]));
+
+        expect($agendamento->fresh()->status)->toBe($esperado);
+        expect(chamadasAoMercadoPago('/refunds'))->toHaveCount($devolve ? 1 : 0);
+    })->with([
+        'um minuto antes' => [-1, StatusAgendamento::Confirmado, false],
+        'exatamente no fim do prazo' => [0, StatusAgendamento::Confirmado, false],
+        'um minuto depois' => [1, StatusAgendamento::Cancelado, true],
+    ]);
+
+    test('sem a data da aprovação, vale a hora em que o aviso chegou', function () {
+        $agendamento = reservarCorte();
+        $sinal = sinalDe($agendamento);
+
+        $this->travel(10)->minutes();
+        app(AtualizarPagamento::class)->aplicar(pagamentoNoMercadoPago($sinal, extra: ['date_approved' => null]));
+        expect($agendamento->fresh()->status)->toBe(StatusAgendamento::Confirmado);
+
+        $outro = reservarCorte('11:00');
+        $this->travel(31)->minutes();
+        app(AtualizarPagamento::class)->aplicar(pagamentoNoMercadoPago(sinalDe($outro), extra: ['id' => 987, 'date_approved' => 'data-quebrada']));
+        expect($outro->fresh()->status)->toBe(StatusAgendamento::Cancelado);
+    });
+
+    test('pagamento aprovado com a reserva pendente é acertado: pela notificação repetida e pelo comando', function () {
+        // Como ficava se o processo parasse entre gravar o pagamento e confirmar a reserva
+        $agendamento = reservarCorte();
+        $sinal = sinalDe($agendamento);
+        $sinal->update(['status' => StatusPagamento::Aprovado, 'mp_pagamento_id' => '123456789', 'pago_em' => now()]);
+
+        // A notificação repetida acerta
+        app(AtualizarPagamento::class)->aplicar(pagamentoNoMercadoPago($sinal));
+        expect($agendamento->fresh()->status)->toBe(StatusAgendamento::Confirmado);
+        Mail::assertQueued(AgendamentoConfirmado::class, 1);
+
+        // E o comando acerta os que nenhuma notificação trouxe de volta
+        $outro = reservarCorte('11:00');
+        sinalDe($outro)->update(['status' => StatusPagamento::Aprovado, 'pago_em' => now()]);
+
+        $this->artisan('pagamentos:expirar')->assertSuccessful();
+
+        expect($outro->fresh()->status)->toBe(StatusAgendamento::Confirmado);
+        Mail::assertQueued(AgendamentoConfirmado::class, 2);
+    });
+
+    test('se o banco falhar no meio, nem o pagamento nem a reserva mudam', function () {
+        $agendamento = reservarCorte();
+        $sinal = sinalDe($agendamento);
+        Agendamento::updating(fn () => throw new RuntimeException('falha no meio'));
+
+        expect(fn () => app(AtualizarPagamento::class)->aplicar(pagamentoNoMercadoPago($sinal)))->toThrow(RuntimeException::class);
+
+        expect($sinal->fresh()->status)->toBe(StatusPagamento::Aguardando)
+            ->and($agendamento->fresh()->status)->toBe(StatusAgendamento::Pendente);
     });
 
     test('com o Mercado Pago fora do ar, espera um pouco antes de cancelar sem conferir', function () {
