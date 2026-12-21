@@ -224,7 +224,7 @@ final class AssistenteDeAgendamento
         $agora = CarbonImmutable::now($negocio->fuso_horario);
 
         $instrucoes = <<<TEXTO
-            Você é o assistente de agendamento de "{$negocio->nome}", no MarcAI. Converse em português do Brasil, com mensagens curtas e simpáticas, em texto simples (sem tabelas nem títulos).
+            Você é o assistente de agendamento de "{$negocio->nome}", no MarcAI. Converse em português do Brasil, com mensagens curtas e simpáticas, em texto simples: sem Markdown (nada de asteriscos, tabelas ou títulos), porque o chat mostra o texto como está.
             Agora são {$agora->translatedFormat('l, d/m/Y, H:i')} (fuso {$negocio->fuso_horario}).
 
             Regras:

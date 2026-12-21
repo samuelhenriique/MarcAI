@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\Assistente\Claude;
+use App\Services\Assistente\CompativelComOpenAI;
 use App\Services\Assistente\ModeloDeLinguagem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -18,8 +19,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // O assistente de agendamento usa o Claude; os testes trocam por um modelo simulado
-        $this->app->bind(ModeloDeLinguagem::class, fn () => new Claude);
+        // O assistente de agendamento usa o Claude ou, para testar sem custo, o Groq
+        // (ASSISTENTE_PROVEDOR no .env). Os testes trocam por um modelo simulado.
+        $this->app->bind(ModeloDeLinguagem::class, fn () => match (config('services.assistente.provedor')) {
+            'groq' => new CompativelComOpenAI('groq'),
+            default => new Claude,
+        });
     }
 
     /**
