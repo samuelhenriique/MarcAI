@@ -2,7 +2,7 @@
 
 Agenda inteligente para pequenos negócios, como salões, barbearias, clínicas e estúdios. O cliente marca um horário pelo site ou conversando com um assistente de IA. O negócio recebe tudo organizado, com lembretes automáticos, sincronização com o Google Calendar e cobrança de sinal.
 
-> Status: em desenvolvimento, na etapa 5 (Assistente de IA). O andamento de cada etapa está em [Etapas](#etapas).
+> Status: em desenvolvimento, na etapa 6 (Publicação). O andamento de cada etapa está em [Etapas](#etapas).
 
 ## Objetivo
 
@@ -88,7 +88,7 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
 - [x] **2. Telegram**: bot que vincula o cliente, lembretes automáticos com filas e agendador, confirmação e cancelamento pelo bot
 - [x] **3. Google Calendar**: cada profissional conecta a própria agenda; os agendamentos viram eventos e os ocupados do Google bloqueiam horários
 - [x] **4. Pagamento**: sinal opcional por serviço, pago pelo Mercado Pago em modo de teste, com reserva de 30 minutos, webhook e reembolso ao cancelar
-- [ ] **5. Assistente de IA** (em andamento): chat com tool calling na página pública e no link do agendamento (consultar horários, agendar, cancelar e remarcar), com confirmação por botão antes de qualquer ação
+- [x] **5. Assistente de IA**: a recepcionista virtual Bia, um chat com tool calling no canto da página pública e do link do agendamento (consultar horários, agendar, cancelar e remarcar), com confirmação por botão antes de qualquer ação
 - [ ] **6. Publicação**: testes automatizados no GitHub Actions, deploy e uma versão de demonstração
 
 ## Decisões
@@ -168,7 +168,7 @@ No ambiente local o Mercado Pago não consegue chamar o webhook, mas não faz fa
 
 ### Assistente de IA
 
-O chat “Prefere conversar?” aparece na página pública e no link do agendamento quando o provedor escolhido em `ASSISTENTE_PROVEDOR` tem chave. Sem chave, o chat simplesmente não aparece.
+A recepcionista Bia aparece no canto inferior direito da página pública e do link do agendamento quando o provedor escolhido em `ASSISTENTE_PROVEDOR` tem chave. Sem chave, o chat simplesmente não aparece.
 
 **Groq (gratuito, para testes)**
 
