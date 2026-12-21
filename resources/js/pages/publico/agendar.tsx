@@ -1,5 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import {
+    Brush,
+    Layers,
+    Scissors,
+    Sparkles,
+    Tag,
     ArrowRight,
     ArrowLeft,
     CalendarDays,
@@ -16,6 +21,7 @@ import {
     Store,
     Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
@@ -303,7 +309,10 @@ function Catalogo({
                 )}
                 {resultados.map(({ categoria, itens }) => (
                     <section key={categoria} data-grupo={categoria}>
-                        <h3>{categoria}</h3>
+                        <h3>
+                            <IconeCategoria categoria={categoria} />
+                            {categoria}
+                        </h3>
                         <ul>
                             {itens.map((item) => {
                                 const marcado = ids.includes(item.id);
@@ -367,6 +376,23 @@ function Catalogo({
                 ))}
             </div>
         </>
+    );
+}
+
+// Ícone de cada categoria; uma categoria criada pelo negócio fica com a etiqueta
+const ICONES_DE_CATEGORIA: Record<string, LucideIcon> = {
+    Cabelo: Scissors,
+    Barba: Brush,
+    Combos: Layers,
+    Cuidados: Sparkles,
+};
+
+function IconeCategoria({ categoria }: { categoria: string }) {
+    const Icone = ICONES_DE_CATEGORIA[categoria] ?? Tag;
+    return (
+        <span className="icone-categoria" aria-hidden="true">
+            <Icone />
+        </span>
     );
 }
 
