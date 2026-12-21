@@ -35,10 +35,21 @@ return [
     ],
 
     // Bot do Telegram do MarcAI (um só para todos os negócios). Crie com o @BotFather.
-    // Assistente de agendamento (etapa 5)
+    // Assistente de agendamento (etapa 5): "claude" (pago) ou "groq" (cota gratuita, para testes)
+    'assistente' => [
+        'provedor' => env('ASSISTENTE_PROVEDOR', 'claude'),
+    ],
+
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
         'modelo' => env('ANTHROPIC_MODELO', 'claude-haiku-5-5'),
+    ],
+
+    // API compatível com a da OpenAI. Crie a chave em https://console.groq.com/keys
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'modelo' => env('GROQ_MODELO', 'openai/gpt-oss-120b'),
+        'url' => env('GROQ_URL', 'https://api.groq.com/openai/v1'),
     ],
 
     'mercadopago' => [
