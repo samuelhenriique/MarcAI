@@ -45,7 +45,7 @@ class MercadoPago
             ->post('/checkout/preferences', array_filter([
                 'items' => [[
                     'id' => (string) $agendamento->servico_id,
-                    'title' => "Sinal: {$agendamento->servico->nome} em {$negocio->nome}",
+                    'title' => "Sinal: {$agendamento->servicosReservados()->nome} em {$negocio->nome}",
                     'quantity' => 1,
                     'currency_id' => 'BRL',
                     'unit_price' => $pagamento->valor_centavos / 100,

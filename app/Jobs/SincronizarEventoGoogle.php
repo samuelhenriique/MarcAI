@@ -107,7 +107,7 @@ class SincronizarEventoGoogle implements ShouldQueue
         $cliente = $agendamento->cliente;
 
         return [
-            'summary' => "{$agendamento->servico->nome} · {$agendamento->nomeDoCliente()}",
+            'summary' => "{$agendamento->servicosReservados()->nome} · {$agendamento->nomeDoCliente()}",
             'description' => implode("\n", array_filter([
                 "Cliente: {$agendamento->nomeDoCliente()}",
                 "Telefone: {$agendamento->telefoneDoCliente()}",

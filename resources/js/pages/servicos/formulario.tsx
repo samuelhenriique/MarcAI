@@ -8,11 +8,22 @@ import { Label } from '@/components/ui/label';
 import { index } from '@/routes/servicos';
 
 type Props = {
+    opcoes: {
+        id: number;
+        nome: string;
+        categoria: string | null;
+        componentes: number[] | null;
+        ativo: boolean;
+    }[];
+
     /** Sem o Mercado Pago configurado, o sinal fica salvo mas não é cobrado. */
     mercadoPagoConfigurado: boolean;
     /** null ao cadastrar um serviço novo. */
     servico: {
         id: number;
+        categoria: string | null;
+        destaque: boolean;
+        componentes: number[] | null;
         nome: string;
         descricao: string | null;
         duracao_minutos: number;
@@ -27,6 +38,7 @@ type Props = {
 export default function FormularioDeServico({
     servico,
     mercadoPagoConfigurado,
+    opcoes,
 }: Props) {
     const editando = servico !== null;
     const titulo = editando ? 'Editar serviço' : 'Novo serviço';
@@ -61,6 +73,78 @@ export default function FormularioDeServico({
                                 <InputError message={errors.nome} />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="categoria">Categoria</Label>
+                                <Input
+                                    id="categoria"
+                                    name="categoria"
+                                    list="categorias"
+                                    maxLength={60}
+                                    defaultValue={servico?.categoria ?? ''}
+                                    placeholder="Ex. Cabelo, Barba ou Combos"
+                                />
+                                <datalist id="categorias">
+                                    {Array.from(
+                                        new Set(opcoes.map((o) => o.categoria)),
+                                    ).map(
+                                        (nome) =>
+                                            nome && (
+                                                <option
+                                                    key={nome}
+                                                    value={nome}
+                                                />
+                                            ),
+                                    )}
+                                </datalist>
+                                <InputError message={errors.categoria} />
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        name="destaque"
+                                        value="1"
+                                        defaultChecked={servico?.destaque}
+                                    />
+                                    Destacar na página de agendamento
+                                </label>
+                            </div>
+                            <fieldset className="space-y-2 rounded-xl border p-4">
+                                <legend className="px-1 font-medium">
+                                    Serviços incluídos no combo
+                                </legend>
+                                <p className="text-sm text-muted-foreground">
+                                    Para um serviço avulso, deixe em branco.
+                                    Para um combo, marque dois ou mais itens e
+                                    informe o preço e a duração do conjunto.
+                                    Vincule os profissionais ao combo em
+                                    Profissionais.
+                                </p>
+                                <div className="max-h-48 overflow-auto">
+                                    {opcoes
+                                        .filter(
+                                            (o) =>
+                                                o.id !== servico?.id &&
+                                                !o.componentes,
+                                        )
+                                        .map((o) => (
+                                            <label
+                                                key={o.id}
+                                                className="flex items-center gap-2 py-2 text-sm"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    name="componentes[]"
+                                                    value={o.id}
+                                                    defaultChecked={servico?.componentes?.includes(
+                                                        o.id,
+                                                    )}
+                                                />
+                                                {o.nome}
+                                                {!o.ativo && ' (inativo)'}
+                                            </label>
+                                        ))}
+                                </div>
+                                <InputError message={errors.componentes} />
+                            </fieldset>
                             <div className="grid gap-2">
                                 <Label htmlFor="descricao">
                                     Descrição{' '}

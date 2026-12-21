@@ -8,6 +8,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\HorarioLivre;
 use App\Services\HorariosLivres;
+use App\Services\SelecaoServicos;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,12 +41,12 @@ trait MontaOpcoesDeAgendamento
     /**
      * @return Collection<int, Profissional>
      */
-    private function profissionaisQueFazem(Servico $servico)
+    private function profissionaisQueFazem(Servico|SelecaoServicos $servico)
     {
         return Profissional::withoutGlobalScope(EscopoDoNegocio::class)
             ->where('negocio_id', $servico->negocio_id)
             ->ativos()
-            ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id'))
+            ->whereIn('id', SelecaoServicos::profissionais($servico))
             ->orderBy('nome')
             ->get()
             ->toBase();
@@ -72,7 +73,7 @@ trait MontaOpcoesDeAgendamento
     /**
      * @return list<array{hora: string, valor: string}>
      */
-    private function horariosParaTela(HorariosLivres $horariosLivres, Servico $servico, ?Profissional $profissional, CarbonImmutable $data, ?int $ignorarAgendamento = null): array
+    private function horariosParaTela(HorariosLivres $horariosLivres, Servico|SelecaoServicos $servico, ?Profissional $profissional, CarbonImmutable $data, ?int $ignorarAgendamento = null): array
     {
         $inicios = $profissional
             ? $horariosLivres->doProfissional($profissional, $servico, $data->toDateString(), $ignorarAgendamento)

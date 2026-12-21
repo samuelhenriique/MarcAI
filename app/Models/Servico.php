@@ -28,11 +28,14 @@ use Illuminate\Support\Carbon;
  * @property int $duracao_minutos
  * @property int $preco_centavos
  * @property int $sinal_centavos
+ * @property string|null $categoria
+ * @property bool $destaque
+ * @property list<int>|null $componentes
  * @property bool $ativo
  * @property Carbon|null $criado_em
  * @property Carbon|null $atualizado_em
  */
-#[Fillable(['negocio_id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo'])]
+#[Fillable(['categoria', 'destaque', 'componentes', 'negocio_id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo'])]
 class Servico extends Model
 {
     /** @use HasFactory<ServicoFactory> */
@@ -71,6 +74,8 @@ class Servico extends Model
             'preco_centavos' => 'integer',
             'sinal_centavos' => 'integer',
             'ativo' => 'boolean',
+            'destaque' => 'boolean',
+            'componentes' => 'array',
         ];
     }
 

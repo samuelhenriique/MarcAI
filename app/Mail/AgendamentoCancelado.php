@@ -51,7 +51,7 @@ class AgendamentoCancelado extends Mailable implements ShouldQueue
                     ? 'R$ '.number_format($pagamento->valor_centavos / 100, 2, ',', '.')
                     : null,
                 'cliente' => $this->agendamento->nomeDoCliente(),
-                'servico' => $this->agendamento->servico->nome,
+                'servico' => $this->agendamento->servicosReservados()->nome,
                 'quando' => $inicio->translatedFormat('l, d \d\e F \à\s H:i'),
                 'linkParaAgendar' => route('publico.show', $negocio),
             ],

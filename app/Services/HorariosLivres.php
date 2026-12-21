@@ -11,7 +11,6 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\Google\OcupadosNoGoogle;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -38,7 +37,7 @@ final class HorariosLivres
      * @param  int|null  $ignorarAgendamento  agendamento que não conta como ocupado (o que o cliente está remarcando)
      * @return list<CarbonImmutable> no fuso do negócio, em ordem
      */
-    public function doProfissional(Profissional $profissional, Servico $servico, string $data, ?int $ignorarAgendamento = null): array
+    public function doProfissional(Profissional $profissional, Servico|SelecaoServicos $servico, string $data, ?int $ignorarAgendamento = null): array
     {
         $negocio = $this->negocioDo($servico);
         $dia = $this->diaNoFusoDo($negocio, $data);
@@ -57,7 +56,7 @@ final class HorariosLivres
      * @param  int|null  $ignorarAgendamento  agendamento que não conta como ocupado (o que o cliente está remarcando)
      * @return list<HorarioLivre> em ordem, cada um com os profissionais livres nele
      */
-    public function deQualquerProfissional(Servico $servico, string $data, ?int $ignorarAgendamento = null): array
+    public function deQualquerProfissional(Servico|SelecaoServicos $servico, string $data, ?int $ignorarAgendamento = null): array
     {
         $negocio = $this->negocioDo($servico);
         $dia = $this->diaNoFusoDo($negocio, $data);
@@ -69,7 +68,7 @@ final class HorariosLivres
         $profissionais = Profissional::withoutGlobalScope(EscopoDoNegocio::class)
             ->where('negocio_id', $negocio->id)
             ->ativos()
-            ->whereIn('id', DB::table('profissional_servico')->where('servico_id', $servico->id)->select('profissional_id'))
+            ->whereIn('id', SelecaoServicos::profissionais($servico))
             ->orderBy('id')
             ->get();
 
@@ -95,7 +94,7 @@ final class HorariosLivres
     /**
      * @return list<CarbonImmutable>
      */
-    private function calcular(Negocio $negocio, Profissional $profissional, Servico $servico, CarbonImmutable $dia, ?int $ignorarAgendamento): array
+    private function calcular(Negocio $negocio, Profissional $profissional, Servico|SelecaoServicos $servico, CarbonImmutable $dia, ?int $ignorarAgendamento): array
     {
         $agora = CarbonImmutable::now($negocio->fuso_horario);
         $hoje = $agora->startOfDay();
@@ -194,17 +193,16 @@ final class HorariosLivres
         return false;
     }
 
-    private function podeAtender(Profissional $profissional, Servico $servico): bool
+    private function podeAtender(Profissional $profissional, Servico|SelecaoServicos $servico): bool
     {
         return $profissional->ativo
             && $servico->ativo
-            && DB::table('profissional_servico')
+            && SelecaoServicos::profissionais($servico)
                 ->where('profissional_id', $profissional->id)
-                ->where('servico_id', $servico->id)
                 ->exists();
     }
 
-    private function negocioDo(Servico $servico): Negocio
+    private function negocioDo(Servico|SelecaoServicos $servico): Negocio
     {
         return Negocio::query()->findOrFail($servico->negocio_id);
     }

@@ -10,6 +10,7 @@ use App\Services\AparenciaPaginaPublica;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +31,7 @@ class NegocioController extends Controller
                 'nome', 'slug', 'telefone', 'fuso_horario',
                 'antecedencia_minima_minutos', 'limite_dias_futuro', 'intervalo_horarios_minutos',
                 'prazo_alteracao_minutos',
-            ]),
+            ]) + $negocio->informacoesPublicas(),
             'podeEditar' => $request->user()->can('update', $negocio),
             'aparencia' => $aparencia->paraTela($negocio),
             'servicos' => $negocio->servicos()->orderByDesc('ativo')->orderBy('nome')->get(['id', 'nome', 'ativo']),
@@ -60,7 +61,17 @@ class NegocioController extends Controller
 
     public function update(AtualizarNegocioRequest $request): RedirectResponse
     {
-        $request->user()->negocio->update($request->validated());
+        DB::transaction(function () use ($request) {
+            // A personalização da página também grava neste JSON.
+            $negocio = Negocio::query()->lockForUpdate()->findOrFail($request->user()->negocio_id);
+            $campos = ['endereco', 'horario_funcionamento'];
+            $dados = $request->safe()->except($campos);
+            $publicos = $request->safe()->only($campos);
+            if ($publicos !== []) {
+                $dados['configuracoes'] = $publicos + ($negocio->configuracoes ?? []);
+            }
+            $negocio->update($dados);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Dados do negócio atualizados.']);
 

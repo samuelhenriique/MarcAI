@@ -16,6 +16,7 @@ use App\Services\AparenciaPaginaPublica;
 use App\Services\Assistente\AssistenteDeAgendamento;
 use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
+use App\Services\SelecaoServicos;
 use App\Services\Telegram\EnviarLinkDeAtivacao;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
@@ -48,6 +49,20 @@ class PaginaDeAgendamentoController extends Controller
         $servico = $request->has('servico')
             ? $servicos->firstWhere('id', $request->integer('servico'))
             : $servicos->first();
+        $ids = $request->array('servicos');
+        if ($ids !== []) {
+            $request->validate(['servicos' => 'array|list', 'servicos.*' => 'integer|distinct']);
+            $catalogo = $servicos->keyBy('id');
+            $itens = [];
+            foreach ($ids as $id) {
+                $item = $catalogo->get((int) $id);
+                if (! $item) {
+                    throw ValidationException::withMessages(['servico_id' => 'Serviço indisponível. Atualize o catálogo.']);
+                }
+                $itens[] = $item;
+            }
+            $servico = SelecaoServicos::montar($itens);
+        }
         $profissionais = $servico ? $this->profissionaisQueFazem($servico) : collect();
 
         // "qualquer" ou vazio = qualquer profissional
@@ -67,6 +82,7 @@ class PaginaDeAgendamentoController extends Controller
             'assistente' => $assistente->disponivel() ? $assistente->conversaAtual($contextoDoChat) : null,
             'negocio' => [
                 ...$negocio->only(['nome', 'slug', 'telefone']),
+                ...$negocio->informacoesPublicas(),
                 'cor' => $pagina['cor'],
                 'capa' => $pagina['imagens']['capa'] ?? null,
                 'logo' => $pagina['imagens']['logo'] ?? null,
@@ -74,6 +90,9 @@ class PaginaDeAgendamentoController extends Controller
             ],
             'servicos' => $servicos->map(fn (Servico $servico) => [
                 'id' => $servico->id,
+                'categoria' => $servico->categoria ?? 'Serviços',
+                'destaque' => $servico->destaque,
+                'componentes' => $servico->componentes ?? [],
                 'imagem' => $pagina['imagens']["servico_{$servico->id}"] ?? null,
                 'recorte' => $pagina['recortes']["servico_{$servico->id}"] ?? null,
                 'nome' => $servico->nome,
@@ -88,6 +107,7 @@ class PaginaDeAgendamentoController extends Controller
                 'nome' => $profissional->nome,
                 'foto' => $profissional->urlDaFoto(),
             ])->values(),
+            'selecionados' => array_map('intval', $ids),
             'selecao' => [
                 'servico' => $servico?->id,
                 'profissional' => $profissional?->id,
@@ -154,12 +174,12 @@ class PaginaDeAgendamentoController extends Controller
         return Inertia::render('publico/confirmacao', [
             'negocio' => $negocio->only(['nome', 'slug', 'telefone']),
             'agendamento' => [
-                'servico' => $agendamento->servico->nome,
+                'servico' => $agendamento->servicosReservados()->nome,
                 'profissional' => $agendamento->profissional->nome,
                 'data' => $inicio->toDateString(),
                 'hora' => $inicio->format('H:i'),
-                'duracao_minutos' => $agendamento->servico->duracao_minutos,
-                'preco_centavos' => $agendamento->servico->preco_centavos,
+                'duracao_minutos' => $agendamento->servicosReservados()->duracao_minutos,
+                'preco_centavos' => $agendamento->servicosReservados()->preco_centavos,
                 'cliente' => $agendamento->nomeDoCliente(),
             ],
             // O mesmo link do e-mail. Só aparece aqui, logo depois de agendar.

@@ -8,11 +8,13 @@ import { formatarPreco } from '@/lib/formatacao';
 
 export default function RevisaoAgendamento({
     slug,
+    adicionais,
     servico,
     profissional,
     horarioEscolhido,
 }: {
     slug: string;
+    adicionais: number[];
     servico: { id: number; sinal_centavos: number };
     profissional?: { id: number };
     horarioEscolhido: { valor: string };
@@ -26,6 +28,14 @@ export default function RevisaoAgendamento({
             {({ processing, errors }) => (
                 <>
                     <input type="hidden" name="servico_id" value={servico.id} />
+                    {adicionais.map((id) => (
+                        <input
+                            key={id}
+                            type="hidden"
+                            name="adicionais[]"
+                            value={id}
+                        />
+                    ))}
                     <input
                         type="hidden"
                         name="profissional_id"
@@ -77,7 +87,11 @@ export default function RevisaoAgendamento({
                         message={
                             errors.inicio ??
                             errors.servico_id ??
-                            errors.profissional_id
+                            errors.profissional_id ??
+                            errors.adicionais ??
+                            Object.entries(errors).find(([campo]) =>
+                                campo.startsWith('adicionais.'),
+                            )?.[1]
                         }
                     />
 

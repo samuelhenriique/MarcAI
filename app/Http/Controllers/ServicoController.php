@@ -28,7 +28,7 @@ class ServicoController extends Controller
             ->orderBy('nome')
             ->get()
             ->map(fn (Servico $servico) => $servico->only([
-                'id', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo',
+                'id', 'categoria', 'destaque', 'componentes', 'nome', 'descricao', 'duracao_minutos', 'preco_centavos', 'sinal_centavos', 'ativo',
             ]));
 
         return Inertia::render('servicos/index', [
@@ -43,6 +43,7 @@ class ServicoController extends Controller
 
         return Inertia::render('servicos/formulario', [
             'servico' => null,
+            'opcoes' => Servico::query()->orderBy('nome')->get(['id', 'nome', 'categoria', 'componentes', 'ativo']),
             'mercadoPagoConfigurado' => app(MercadoPago::class)->configurado(),
         ]);
     }
@@ -61,9 +62,10 @@ class ServicoController extends Controller
         Gate::authorize('update', $servico);
 
         return Inertia::render('servicos/formulario', [
+            'opcoes' => Servico::query()->orderBy('nome')->get(['id', 'nome', 'categoria', 'componentes', 'ativo']),
             'mercadoPagoConfigurado' => app(MercadoPago::class)->configurado(),
             'servico' => [
-                ...$servico->only(['id', 'nome', 'descricao', 'duracao_minutos', 'ativo']),
+                ...$servico->only(['id', 'categoria', 'destaque', 'componentes', 'nome', 'descricao', 'duracao_minutos', 'ativo']),
                 'preco' => $servico->precoParaFormulario(),
                 'sinal' => $servico->sinalParaFormulario(),
             ],

@@ -10,6 +10,9 @@ import { create, edit, index } from '@/routes/servicos';
 type Servico = {
     id: number;
     nome: string;
+    categoria: string | null;
+    componentes: number[] | null;
+    destaque: boolean;
     descricao: string | null;
     duracao_minutos: number;
     preco_centavos: number;
@@ -100,6 +103,15 @@ function LinhaDoServico({
             >
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{servico.nome}</span>
+                    <span className="text-xs text-muted-foreground">
+                        {[
+                            servico.categoria,
+                            servico.destaque && 'Destaque',
+                            servico.componentes && 'Combo',
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </span>
                     {!servico.ativo && (
                         <Badge variant="secondary">Desativado</Badge>
                     )}

@@ -48,12 +48,12 @@ class GerenciarAgendamentoController extends Controller
             'negocio' => $negocio->only(['nome', 'slug', 'telefone']),
             'token' => $token,
             'agendamento' => [
-                'servico' => $agendamento->servico->nome,
+                'servico' => $agendamento->servicosReservados()->nome,
                 'profissional' => $agendamento->profissional->nome,
                 'data' => $inicio->toDateString(),
                 'hora' => $inicio->format('H:i'),
-                'duracao_minutos' => $agendamento->servico->duracao_minutos,
-                'preco_centavos' => $agendamento->servico->preco_centavos,
+                'duracao_minutos' => $agendamento->servicosReservados()->duracao_minutos,
+                'preco_centavos' => $agendamento->servicosReservados()->preco_centavos,
                 'cliente' => $agendamento->nomeDoCliente(),
                 'status' => $agendamento->status->value,
                 'status_rotulo' => $aguardandoSinal ? $pagamento->status->rotulo() : $agendamento->status->rotulo(),
@@ -108,7 +108,7 @@ class GerenciarAgendamentoController extends Controller
             return to_route('gerenciar.show', $token);
         }
 
-        $servico = $agendamento->servico;
+        $servico = $agendamento->servicosParaRemarcar();
         $profissionais = $this->profissionaisQueFazem($servico);
         $profissional = $profissionais->firstWhere('id', $request->integer('profissional'));
 
