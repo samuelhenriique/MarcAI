@@ -3,6 +3,9 @@ import { useState } from 'react';
 import NegocioController from '@/actions/App/Http/Controllers/Settings/NegocioController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PersonalizarPagina, {
+    type DadosPagina,
+} from '@/components/personalizar-pagina';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { edit } from '@/routes/negocio';
 
-type Props = {
+type Props = DadosPagina & {
     negocio: {
         nome: string;
         slug: string;
@@ -114,6 +117,8 @@ function CampoSlug({
 
 export default function ConfiguracoesNegocio({
     negocio,
+    aparencia,
+    servicos,
     podeEditar,
     urlPublicaBase,
     fusosHorarios,
@@ -139,6 +144,9 @@ export default function ConfiguracoesNegocio({
                     }
                 />
 
+                {podeEditar && (
+                    <PersonalizarPagina {...{ negocio, aparencia, servicos }} />
+                )}
                 <Form
                     {...NegocioController.update.form()}
                     options={{ preserveScroll: true }}

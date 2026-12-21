@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\AtualizarNegocioRequest;
+use App\Http\Requests\Settings\PersonalizarPaginaRequest;
 use App\Models\Negocio;
+use App\Services\AparenciaPaginaPublica;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +19,7 @@ class NegocioController extends Controller
     /**
      * Configurações do negócio do usuário logado.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, AparenciaPaginaPublica $aparencia): Response
     {
         $negocio = $request->user()->negocio;
 
@@ -30,6 +32,8 @@ class NegocioController extends Controller
                 'prazo_alteracao_minutos',
             ]),
             'podeEditar' => $request->user()->can('update', $negocio),
+            'aparencia' => $aparencia->paraTela($negocio),
+            'servicos' => $negocio->servicos()->orderByDesc('ativo')->orderBy('nome')->get(['id', 'nome', 'ativo']),
             'urlPublicaBase' => url('/b').'/',
             'fusosHorarios' => DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'),
             'antecedenciasMinimas' => Negocio::ANTECEDENCIAS_MINIMAS,
@@ -39,9 +43,21 @@ class NegocioController extends Controller
         ]);
     }
 
-    /**
-     * Atualiza as configurações do negócio. Só o dono pode (ver AtualizarNegocioRequest).
-     */
+    public function personalizar(PersonalizarPaginaRequest $request, AparenciaPaginaPublica $aparencia): RedirectResponse
+    {
+        $aparencia->salvar(
+            $request->user()->negocio,
+            $request->validated('cor'),
+            $request->validated('imagens', []),
+            $request->validated('remover', []),
+            $request->validated('recortes', []),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Página pública atualizada.']);
+
+        return to_route('negocio.edit');
+    }
+
     public function update(AtualizarNegocioRequest $request): RedirectResponse
     {
         $request->user()->negocio->update($request->validated());

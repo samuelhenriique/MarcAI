@@ -70,6 +70,28 @@ describe('página pública', function () {
                 ->where('negocio.nome', $this->negocio->nome)
                 ->has('servicos', 1)
                 ->where('servicos.0.nome', 'Corte')
+                ->where('selecao.servico', $this->corte->id)
+                ->where('selecao.data', '2026-12-13')
+                ->where('profissionais.0.nome', 'Ana')
+                ->where('horarios', []));
+    });
+
+    test('ao abrir sem filtros já traz os horários de hoje do primeiro serviço', function () {
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', 'America/Sao_Paulo'));
+
+        $this->get(route('publico.show', 'barbearia'))
+            ->assertInertia(fn ($page) => $page
+                ->where('selecao.data', '2026-12-14')
+                ->where('selecao.profissional', null)
+                ->where('horarios.0.hora', '09:00'));
+    });
+
+    test('sem serviços ativos abre sem seleção nem horários', function () {
+        $this->corte->profissionais()->detach();
+
+        $this->get(route('publico.show', 'barbearia'))
+            ->assertInertia(fn ($page) => $page
+                ->where('selecao.servico', null)
                 ->where('profissionais', [])
                 ->where('horarios', []));
     });

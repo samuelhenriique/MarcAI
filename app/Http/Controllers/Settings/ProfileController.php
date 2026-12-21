@@ -9,6 +9,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +57,7 @@ class ProfileController extends Controller
         // O dono que exclui a conta leva o negócio junto (o banco apaga os dados dele em cascata).
         if ($user->ehDono()) {
             $user->negocio->delete();
+            DB::afterCommit(fn () => Storage::disk('public')->deleteDirectory("paginas/{$user->negocio_id}"));
         } else {
             $user->delete();
         }

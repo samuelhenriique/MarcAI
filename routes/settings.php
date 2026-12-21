@@ -17,6 +17,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/negocio', [NegocioController::class, 'edit'])->name('negocio.edit');
     Route::patch('settings/negocio', [NegocioController::class, 'update'])->name('negocio.update');
+    Route::post('settings/negocio/pagina-publica', [NegocioController::class, 'personalizar'])->name('negocio.personalizar');
 
     // Google Calendar do usuário: conectar, retorno do Google e desconectar
     Route::get('settings/google-calendar', [GoogleCalendarController::class, 'edit'])->name('google-calendar.edit');

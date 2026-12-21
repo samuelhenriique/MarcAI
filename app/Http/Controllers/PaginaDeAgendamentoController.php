@@ -12,6 +12,7 @@ use App\Models\Profissional;
 use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Services\AgendarHorario;
+use App\Services\AparenciaPaginaPublica;
 use App\Services\Assistente\AssistenteDeAgendamento;
 use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
@@ -40,10 +41,12 @@ class PaginaDeAgendamentoController extends Controller
      * Fluxo em uma página só. A escolha fica na URL (?servico=&profissional=&data=),
      * e a página recarrega só os horários quando ela muda.
      */
-    public function show(Request $request, Negocio $negocio, HorariosLivres $horariosLivres, AssistenteDeAgendamento $assistente): Response
+    public function show(Request $request, Negocio $negocio, HorariosLivres $horariosLivres, AssistenteDeAgendamento $assistente, AparenciaPaginaPublica $aparencia): Response
     {
         $servicos = $this->servicosAgendaveis($negocio);
-        $servico = $servicos->firstWhere('id', $request->integer('servico'));
+        $servico = $request->has('servico')
+            ? $servicos->firstWhere('id', $request->integer('servico'))
+            : $servicos->first();
         $profissionais = $servico ? $this->profissionaisQueFazem($servico) : collect();
 
         // "qualquer" ou vazio = qualquer profissional
@@ -51,16 +54,27 @@ class PaginaDeAgendamentoController extends Controller
 
         $hoje = CarbonImmutable::now($negocio->fuso_horario)->startOfDay();
         $ultimoDia = $hoje->addDays($negocio->limite_dias_futuro);
-        $data = $this->dataValida($request->string('data')->toString(), $hoje, $ultimoDia);
+        $data = $request->has('data')
+            ? $this->dataValida($request->string('data')->toString(), $hoje, $ultimoDia)
+            : $hoje;
 
         $contextoDoChat = new Contexto($negocio);
+        $pagina = $aparencia->paraTela($negocio);
 
         return Inertia::render('publico/agendar', [
             // Chat com IA: só aparece com a chave da API configurada
             'assistente' => $assistente->disponivel() ? $assistente->conversaAtual($contextoDoChat) : null,
-            'negocio' => $negocio->only(['nome', 'slug', 'telefone']),
+            'negocio' => [
+                ...$negocio->only(['nome', 'slug', 'telefone']),
+                'cor' => $pagina['cor'],
+                'capa' => $pagina['imagens']['capa'] ?? null,
+                'logo' => $pagina['imagens']['logo'] ?? null,
+                'recortes' => array_intersect_key($pagina['recortes'], array_flip(['capa', 'capa_mobile', 'logo'])),
+            ],
             'servicos' => $servicos->map(fn (Servico $servico) => [
                 'id' => $servico->id,
+                'imagem' => $pagina['imagens']["servico_{$servico->id}"] ?? null,
+                'recorte' => $pagina['recortes']["servico_{$servico->id}"] ?? null,
                 'nome' => $servico->nome,
                 'descricao' => $servico->descricao,
                 'duracao_minutos' => $servico->duracao_minutos,

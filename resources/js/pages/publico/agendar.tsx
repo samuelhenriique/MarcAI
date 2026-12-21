@@ -1,16 +1,32 @@
-import { Form, Head, router } from '@inertiajs/react';
-import { CalendarDays, Clock, Phone, UserRound, Users } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import {
+    ArrowRight,
+    CalendarDays,
+    Check,
+    Clock,
+    Phone,
+    Store,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
-import PaginaDeAgendamentoController from '@/actions/App/Http/Controllers/PaginaDeAgendamentoController';
-import InputError from '@/components/input-error';
 import {
     AssistenteDeAgendamento,
     type Conversa,
 } from '@/components/publico/assistente-de-agendamento';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import RevisaoAgendamento from '@/components/publico/revisao-agendamento';
+import {
+    ImagemRecortada,
+    type Recorte,
+    type Recortes,
+} from '@/components/publico/imagem-recortada';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     formatarDiaCurto,
     formatarDiaLongo,
@@ -18,10 +34,13 @@ import {
     formatarPreco,
     somarDias,
 } from '@/lib/formatacao';
-import { Chip, Etapa, Opcao } from '@/components/publico/etapas';
+import { temaAgendamento } from '@/lib/tema-agendamento';
 import { show } from '@/routes/publico';
+import './agendar.css';
 
 type Servico = {
+    recorte: Recorte | null;
+    imagem: string | null;
     id: number;
     nome: string;
     descricao: string | null;
@@ -52,7 +71,15 @@ type Selecao = {
 };
 
 type Props = {
-    negocio: { nome: string; slug: string; telefone: string | null };
+    negocio: {
+        nome: string;
+        slug: string;
+        telefone: string | null;
+        capa: string | null;
+        logo: string | null;
+        recortes: Recortes;
+        cor: string;
+    };
     servicos: Servico[];
     profissionais: Profissional[];
     selecao: Selecao;
@@ -63,13 +90,225 @@ type Props = {
     assistente: Conversa | null;
 };
 
-/** Quantos dias aparecem como atalho; os outros ficam no campo de data. */
-const DIAS_DE_ATALHO = 14;
+type Painel = 'revisar' | 'reserva' | 'negocio';
 
-/**
- * Cada etapa só aparece depois da anterior. A escolha fica na URL, então o cliente
- * pode recarregar ou voltar sem perder o que já escolheu.
- */
+// As fotos da demonstração pertencem apenas à barbearia do seeder.
+const fotosExemplo = new Map([
+    ['Corte masculino', 0],
+    ['Avaliação de calvície', 0],
+    ['Barba', 1],
+    ['Corte e barba', 2],
+]);
+const equipeExemplo = new Map([
+    ['Dono Exemplo', 0],
+    ['Carlos', 1],
+    ['Profissional Exemplo', 2],
+]);
+
+function FotoExemplo({
+    indice,
+    retrato = false,
+}: {
+    indice: number;
+    retrato?: boolean;
+}) {
+    return (
+        <span
+            aria-hidden="true"
+            className={retrato ? 'foto-equipe' : 'foto-servico'}
+            style={{
+                backgroundPosition: `${indice * 50}% ${retrato ? 100 : 50}%`,
+            }}
+        />
+    );
+}
+
+function FotoProfissional({
+    p,
+    exemplo,
+}: {
+    p: Profissional;
+    exemplo: boolean;
+}) {
+    const foto = exemplo ? equipeExemplo.get(p.nome) : undefined;
+    if (p.foto)
+        return (
+            <img
+                className="size-8 rounded-full object-cover"
+                src={p.foto}
+                alt=""
+            />
+        );
+    if (foto !== undefined) return <FotoExemplo indice={foto} retrato />;
+    return (
+        <span className="inicial" aria-hidden="true">
+            {p.nome.charAt(0)}
+        </span>
+    );
+}
+
+function Equipe({
+    profissionais,
+    profissional,
+    exemplo,
+    escolher,
+}: {
+    profissionais: Profissional[];
+    profissional?: Profissional;
+    exemplo: boolean;
+    escolher: (id: number | null) => void;
+}) {
+    const [aberta, setAberta] = useState(false);
+    function selecionar(id: number | null) {
+        setAberta(false);
+        escolher(id);
+    }
+    return (
+        <>
+            <button
+                className="trocar-equipe"
+                aria-expanded={aberta}
+                aria-controls="equipe"
+                onClick={() => setAberta(!aberta)}
+            >
+                <span className="retratos">
+                    {(profissional
+                        ? [profissional]
+                        : profissionais.slice(0, 3)
+                    ).map((p) => (
+                        <FotoProfissional key={p.id} p={p} exemplo={exemplo} />
+                    ))}
+                </span>
+                {profissional?.nome ?? 'Sem preferência'}
+                <span className="ml-auto underline">
+                    {aberta ? 'Fechar' : 'Trocar'}
+                </span>
+            </button>
+            <div className="equipe" id="equipe" data-aberta={aberta}>
+                <button
+                    aria-pressed={!profissional}
+                    onClick={() => selecionar(null)}
+                >
+                    <Users size={17} />
+                    Sem preferência
+                </button>
+                {profissionais.map((p) => (
+                    <button
+                        key={p.id}
+                        aria-pressed={p.id === profissional?.id}
+                        onClick={() => selecionar(p.id)}
+                    >
+                        <FotoProfissional p={p} exemplo={exemplo} />
+                        {p.nome}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
+function Dias({
+    data,
+    hoje,
+    ultimoDia,
+    escolher,
+}: {
+    data: string;
+    hoje: string;
+    ultimoDia: string;
+    escolher: (dia: string) => void;
+}) {
+    const inicio = data > somarDias(hoje, 4) ? data : hoje;
+    const dias = Array.from({ length: 5 }, (_, i) =>
+        somarDias(inicio, i),
+    ).filter((d) => d <= ultimoDia);
+    return (
+        <>
+            <div className="linha">
+                <h2>Escolha o dia</h2>
+                <label className="outra-data">
+                    Outra data
+                    <input
+                        id="outra-data"
+                        aria-label="Outra data"
+                        type="date"
+                        min={hoje}
+                        max={ultimoDia}
+                        value={data}
+                        onChange={(e) => {
+                            if (e.target.value && e.target.validity.valid)
+                                escolher(e.target.value);
+                        }}
+                    />
+                </label>
+            </div>
+            <div className="dias">
+                {dias.map((dia) => (
+                    <button
+                        key={dia}
+                        aria-label={formatarDiaLongo(dia)}
+                        aria-pressed={dia === data}
+                        onClick={() => escolher(dia)}
+                    >
+                        {dia === hoje
+                            ? 'Hoje'
+                            : formatarDiaCurto(dia).split('.')[0]}
+                        <b>
+                            {dia.slice(8)}/{dia.slice(5, 7)}
+                        </b>
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
+function Resumo({
+    servico,
+    profissional,
+    data,
+    horario,
+}: {
+    servico: Servico;
+    profissional?: Profissional;
+    data: string;
+    horario?: Horario;
+}) {
+    return (
+        <dl className="grid gap-3 divide-y text-sm">
+            <div className="pb-3">
+                <dt className="text-muted-foreground">Serviço</dt>
+                <dd className="font-semibold">
+                    {servico.nome} · {formatarDuracao(servico.duracao_minutos)}
+                </dd>
+            </div>
+            <div className="pb-3">
+                <dt className="text-muted-foreground">Profissional</dt>
+                <dd className="font-semibold">
+                    {profissional?.nome ?? 'Sem preferência'}
+                </dd>
+            </div>
+            <div className="pb-3">
+                <dt className="text-muted-foreground">Data e horário</dt>
+                <dd className="font-semibold first-letter:uppercase">
+                    {formatarDiaLongo(data)}
+                    {horario ? ' às ' + horario.hora : ' · Sem horários livres'}
+                </dd>
+            </div>
+            <div className="flex flex-wrap justify-between text-base font-semibold">
+                <dt>Total</dt>
+                <dd>{formatarPreco(servico.preco_centavos)}</dd>
+            </div>
+            {servico.sinal_centavos > 0 && (
+                <div>
+                    <dt>Sinal para reservar</dt>
+                    <dd>{formatarPreco(servico.sinal_centavos)}</dd>
+                </div>
+            )}
+        </dl>
+    );
+}
+
 export default function Agendar({
     negocio,
     servicos,
@@ -80,378 +319,399 @@ export default function Agendar({
     horarios,
     assistente,
 }: Props) {
-    const [horarioEscolhido, setHorarioEscolhido] = useState<Horario | null>(
-        null,
+    const [hora, setHora] = useState<string | null>(null);
+    const [painel, setPainel] = useState<Painel | null>(null);
+    const [carregando, setCarregando] = useState(false);
+    const [expandido, setExpandido] = useState(false);
+    const exemplo = negocio.slug === 'barbearia-exemplo';
+    const tema = temaAgendamento(negocio.cor);
+    const servico = servicos.find((s) => s.id === selecao.servico);
+    const profissional = profissionais.find(
+        (p) => p.id === selecao.profissional,
     );
-
-    const servico = servicos.find((s) => s.id === selecao.servico) ?? null;
-    const profissional =
-        profissionais.find((p) => p.id === selecao.profissional) ?? null;
+    const data = selecao.data ?? hoje;
+    const horario = hora ? horarios.find((h) => h.valor === hora) : horarios[0];
+    const resumo = servico && (
+        <Resumo {...{ servico, profissional, data, horario }} />
+    );
 
     function escolher(alteracoes: Partial<Selecao>) {
         const nova = { ...selecao, ...alteracoes };
-
-        setHorarioEscolhido(null);
+        setCarregando(true);
         router.get(
             show.url(negocio.slug),
             {
-                ...(nova.servico && { servico: nova.servico }),
+                servico: nova.servico,
                 ...(nova.profissional && { profissional: nova.profissional }),
-                ...(nova.data && { data: nova.data }),
+                data: nova.data ?? hoje,
             },
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onSuccess: () => {
+                    setHora(null);
+                    setExpandido(false);
+                },
+                onFinish: () => setCarregando(false),
+            },
         );
     }
 
-    const atalhos = Array.from({ length: DIAS_DE_ATALHO }, (_, i) =>
-        somarDias(hoje, i),
-    ).filter((dia) => dia <= ultimoDia);
+    function revisar() {
+        if (!horario || carregando) return;
+        setHora(horario.valor);
+        setPainel('revisar');
+    }
+
+    const navegacao = (
+        <nav aria-label="Agendamento">
+            <button
+                aria-current="page"
+                onClick={() =>
+                    document.getElementById('servicos')?.scrollIntoView()
+                }
+            >
+                <CalendarDays />
+                Agendar
+            </button>
+            <button onClick={() => setPainel('reserva')}>
+                <Clock />
+                Minha reserva
+            </button>
+            <button onClick={() => setPainel('negocio')}>
+                <Store />
+                Estabelecimento
+            </button>
+        </nav>
+    );
 
     return (
-        <>
+        <div className="agenda-publica" style={tema}>
             <Head title={`Agendar em ${negocio.nome}`} />
-
-            <div className="min-h-screen bg-muted/40">
-                <header className="border-b bg-background">
-                    <div className="mx-auto flex max-w-2xl flex-col gap-1 px-4 py-6">
-                        <p className="text-sm text-muted-foreground">
-                            Agendamento online
-                        </p>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            {negocio.nome}
-                        </h1>
-                        {negocio.telefone && (
-                            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                <Phone className="size-3.5" />
-                                {negocio.telefone}
-                            </p>
-                        )}
-                    </div>
-                </header>
-
-                <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
-                    {assistente && servicos.length > 0 && (
-                        <AssistenteDeAgendamento
-                            conversa={assistente}
-                            urls={{
-                                enviar: AssistenteController.enviarNaPagina.url(
-                                    negocio.slug,
-                                ),
-                                confirmar:
-                                    AssistenteController.confirmarNaPagina.url(
-                                        negocio.slug,
-                                    ),
-                                recomecar:
-                                    AssistenteController.recomecarNaPagina.url(
-                                        negocio.slug,
-                                    ),
-                            }}
-                            saudacao={`Oi! Sou o assistente de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário. Se preferir, use o formulário abaixo.`}
-                            sugestoes={[
-                                'Quais serviços vocês fazem?',
-                                'Qual o próximo horário livre?',
-                            ]}
+            <div className="barra">
+                <div className="linha limite">
+                    <strong>MarcAI</strong>
+                    {navegacao}
+                </div>
+            </div>
+            <header
+                className={
+                    negocio.capa
+                        ? 'capa-propria'
+                        : exemplo
+                          ? 'capa-exemplo'
+                          : ''
+                }
+            >
+                {negocio.capa && (
+                    <ImagemRecortada
+                        src={negocio.capa}
+                        recorte={negocio.recortes.capa}
+                        mobile={negocio.recortes.capa_mobile}
+                        className="absolute inset-0 size-full"
+                    />
+                )}
+                <div className="limite relative flex items-center gap-4">
+                    {negocio.logo && (
+                        <ImagemRecortada
+                            src={negocio.logo}
+                            recorte={negocio.recortes.logo}
+                            conter
+                            className="size-16 shrink-0 rounded-xl bg-white p-1 md:size-24"
                         />
                     )}
-
-                    <Etapa numero={1} titulo="Escolha o serviço">
-                        {servicos.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Nenhum serviço disponível para agendamento no
-                                momento.
-                            </p>
-                        ) : (
-                            <div className="grid gap-2">
-                                {servicos.map((item) => (
-                                    <Opcao
+                    <div>
+                        <h1>{negocio.nome}</h1>
+                        {negocio.telefone && (
+                            <a
+                                href={`tel:${negocio.telefone.replace(/[^+\d]/g, '')}`}
+                            >
+                                <Phone size={15} />
+                                {negocio.telefone}
+                            </a>
+                        )}
+                    </div>
+                </div>
+            </header>
+            <main className="limite conteudo">
+                <section className="min-w-0">
+                    {assistente && servicos.length > 0 && (
+                        <details className="mb-4">
+                            <summary className="cursor-pointer py-2 text-sm font-semibold">
+                                Agendar com o assistente
+                            </summary>
+                            <AssistenteDeAgendamento
+                                conversa={assistente}
+                                urls={{
+                                    enviar: AssistenteController.enviarNaPagina.url(
+                                        negocio.slug,
+                                    ),
+                                    confirmar:
+                                        AssistenteController.confirmarNaPagina.url(
+                                            negocio.slug,
+                                        ),
+                                    recomecar:
+                                        AssistenteController.recomecarNaPagina.url(
+                                            negocio.slug,
+                                        ),
+                                }}
+                                saudacao={`Oi! Sou o assistente de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário. Se preferir, escolha abaixo.`}
+                                sugestoes={[
+                                    'Quais serviços vocês fazem?',
+                                    'Qual o próximo horário livre?',
+                                ]}
+                            />
+                        </details>
+                    )}
+                    <h2 id="servicos">Escolha o serviço</h2>
+                    {!servicos.length && (
+                        <p className="py-5">
+                            Nenhum serviço disponível para agendamento no
+                            momento.
+                        </p>
+                    )}
+                    <fieldset
+                        disabled={carregando}
+                        aria-busy={carregando}
+                        className="min-w-0"
+                    >
+                        <div className="servicos">
+                            {servicos.map((item) => {
+                                const foto = exemplo
+                                    ? fotosExemplo.get(item.nome)
+                                    : undefined;
+                                return (
+                                    <button
                                         key={item.id}
-                                        ativa={item.id === selecao.servico}
+                                        data-test={`servico-${item.id}`}
+                                        aria-pressed={
+                                            item.id === selecao.servico
+                                        }
                                         onClick={() =>
                                             escolher({
                                                 servico: item.id,
                                                 profissional: null,
                                             })
                                         }
-                                        dataTest={`servico-${item.id}`}
                                     >
-                                        <div className="flex w-full items-start justify-between gap-4">
-                                            <div className="min-w-0 text-left">
-                                                <p className="font-medium">
-                                                    {item.nome}
-                                                </p>
-                                                {item.descricao && (
-                                                    <p className="mt-0.5 text-sm text-muted-foreground">
-                                                        {item.descricao}
-                                                    </p>
+                                        {item.imagem ? (
+                                            <ImagemRecortada
+                                                src={item.imagem}
+                                                recorte={item.recorte}
+                                                className="foto-servico"
+                                                lazy
+                                            />
+                                        ) : foto !== undefined ? (
+                                            <FotoExemplo indice={foto} />
+                                        ) : null}
+                                        <span className="dados-servico">
+                                            <b>{item.nome}</b>
+                                            <small>
+                                                {formatarPreco(
+                                                    item.preco_centavos,
+                                                )}{' '}
+                                                ·{' '}
+                                                {formatarDuracao(
+                                                    item.duracao_minutos,
                                                 )}
-                                            </div>
-                                            <div className="shrink-0 text-right text-sm">
-                                                <p className="font-medium">
+                                            </small>
+                                            {item.sinal_centavos > 0 && (
+                                                <small>
+                                                    Sinal{' '}
                                                     {formatarPreco(
-                                                        item.preco_centavos,
+                                                        item.sinal_centavos,
                                                     )}
-                                                </p>
-                                                <p className="text-muted-foreground">
-                                                    {formatarDuracao(
-                                                        item.duracao_minutos,
-                                                    )}
-                                                </p>
-                                                {item.sinal_centavos > 0 && (
-                                                    <p className="text-muted-foreground">
-                                                        Sinal{' '}
-                                                        {formatarPreco(
-                                                            item.sinal_centavos,
-                                                        )}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </Opcao>
-                                ))}
-                            </div>
-                        )}
-                    </Etapa>
-
-                    {servico && (
-                        <Etapa numero={2} titulo="Com quem?">
-                            <div className="flex flex-wrap gap-2">
-                                <Chip
-                                    ativo={selecao.profissional === null}
-                                    onClick={() =>
-                                        escolher({ profissional: null })
-                                    }
-                                >
-                                    <Users className="size-4" />
-                                    Qualquer profissional
-                                </Chip>
-                                {profissionais.map((item) => (
-                                    <Chip
-                                        key={item.id}
-                                        ativo={item.id === selecao.profissional}
-                                        onClick={() =>
-                                            escolher({ profissional: item.id })
-                                        }
-                                    >
-                                        {item.foto ? (
-                                            <img
-                                                src={item.foto}
-                                                alt=""
-                                                className="size-5 rounded-full object-cover"
-                                            />
-                                        ) : (
-                                            <UserRound className="size-4" />
-                                        )}
-                                        {item.nome}
-                                    </Chip>
-                                ))}
-                            </div>
-                        </Etapa>
-                    )}
-
-                    {servico && (
-                        <Etapa numero={3} titulo="Escolha o dia">
-                            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                                {atalhos.map((dia) => (
-                                    <Chip
-                                        key={dia}
-                                        ativo={dia === selecao.data}
-                                        onClick={() => escolher({ data: dia })}
-                                        className="shrink-0"
-                                    >
-                                        {dia === hoje
-                                            ? 'Hoje'
-                                            : formatarDiaCurto(dia)}
-                                    </Chip>
-                                ))}
-                            </div>
-                            <div className="mt-3 flex items-center gap-2">
-                                <Label
-                                    htmlFor="outra-data"
-                                    className="text-sm font-normal text-muted-foreground"
-                                >
-                                    Outra data:
-                                </Label>
-                                <Input
-                                    id="outra-data"
-                                    type="date"
-                                    min={hoje}
-                                    max={ultimoDia}
-                                    value={selecao.data ?? ''}
-                                    onChange={(e) =>
-                                        e.target.value &&
-                                        escolher({ data: e.target.value })
-                                    }
-                                    className="w-auto"
-                                />
-                            </div>
-                        </Etapa>
-                    )}
-
-                    {servico && selecao.data && (
-                        <Etapa
-                            numero={4}
-                            titulo="Escolha o horário"
-                            descricao={formatarDiaLongo(selecao.data)}
-                        >
-                            {horarios.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    Nenhum horário livre neste dia. Tente outra
-                                    data
-                                    {profissional && ' ou outro profissional'}.
-                                </p>
-                            ) : (
-                                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                                    {horarios.map((horario) => (
-                                        <Chip
-                                            key={horario.valor}
-                                            ativo={
-                                                horario.valor ===
-                                                horarioEscolhido?.valor
-                                            }
-                                            onClick={() =>
-                                                setHorarioEscolhido(horario)
-                                            }
-                                            className="justify-center"
-                                            dataTest={`horario-${horario.hora}`}
-                                        >
-                                            {horario.hora}
-                                        </Chip>
-                                    ))}
-                                </div>
-                            )}
-                        </Etapa>
-                    )}
-
-                    {servico && selecao.data && horarioEscolhido && (
-                        <Etapa numero={5} titulo="Seus dados">
-                            <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
-                                <p className="font-medium">{servico.nome}</p>
-                                <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-                                    <CalendarDays className="size-3.5" />
-                                    {formatarDiaLongo(selecao.data)}, às{' '}
-                                    {horarioEscolhido.hora}
-                                </p>
-                                <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
-                                    <Clock className="size-3.5" />
-                                    {formatarDuracao(servico.duracao_minutos)}
-                                    {' · '}
-                                    {profissional
-                                        ? `com ${profissional.nome}`
-                                        : 'com qualquer profissional'}
-                                </p>
-                            </div>
-
-                            <Form
-                                {...PaginaDeAgendamentoController.agendar.form(
-                                    negocio.slug,
-                                )}
-                                options={{ preserveScroll: true }}
-                                className="grid gap-4"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <input
-                                            type="hidden"
-                                            name="servico_id"
-                                            value={servico.id}
-                                        />
-                                        <input
-                                            type="hidden"
-                                            name="profissional_id"
-                                            value={profissional?.id ?? ''}
-                                        />
-                                        <input
-                                            type="hidden"
-                                            name="inicio"
-                                            value={horarioEscolhido.valor}
-                                        />
-
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="nome">Nome</Label>
-                                            <Input
-                                                id="nome"
-                                                name="nome"
-                                                required
-                                                autoComplete="name"
-                                            />
-                                            <InputError message={errors.nome} />
-                                        </div>
-
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="email">
-                                                E-mail
-                                            </Label>
-                                            <Input
-                                                id="email"
-                                                name="email"
-                                                type="email"
-                                                required
-                                                autoComplete="email"
-                                            />
-                                            <InputError
-                                                message={errors.email}
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="telefone">
-                                                Telefone
-                                            </Label>
-                                            <Input
-                                                id="telefone"
-                                                name="telefone"
-                                                type="tel"
-                                                required
-                                                autoComplete="tel"
-                                                placeholder="(48) 99999-9999"
-                                            />
-                                            <InputError
-                                                message={errors.telefone}
-                                            />
-                                        </div>
-
-                                        <InputError
-                                            message={
-                                                errors.inicio ??
-                                                errors.servico_id ??
-                                                errors.profissional_id
-                                            }
-                                        />
-
-                                        {servico &&
-                                            servico.sinal_centavos > 0 && (
-                                                <p
-                                                    className="rounded-lg bg-muted p-3 text-sm"
-                                                    data-test="aviso-sinal"
-                                                >
-                                                    Para confirmar, você paga um
-                                                    sinal de{' '}
-                                                    {formatarPreco(
-                                                        servico.sinal_centavos,
-                                                    )}{' '}
-                                                    pelo Mercado Pago. O horário
-                                                    fica reservado por 30
-                                                    minutos.
-                                                </p>
+                                                </small>
                                             )}
-
-                                        <Button
-                                            size="lg"
-                                            disabled={processing}
-                                            data-test="confirmar-agendamento"
-                                        >
-                                            {servico &&
-                                            servico.sinal_centavos > 0
-                                                ? 'Reservar e pagar o sinal'
-                                                : 'Confirmar agendamento'}
-                                        </Button>
-                                    </>
+                                        </span>
+                                        {item.id === selecao.servico && (
+                                            <Check
+                                                aria-hidden="true"
+                                                className="selecionado"
+                                            />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {servico && (
+                            <>
+                                {servico.descricao && (
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        {servico.descricao}
+                                    </p>
                                 )}
-                            </Form>
-                        </Etapa>
-                    )}
-                </main>
+                                <Equipe
+                                    key={servico.id}
+                                    {...{
+                                        profissionais,
+                                        profissional,
+                                        exemplo,
+                                    }}
+                                    escolher={(id) =>
+                                        escolher({ profissional: id })
+                                    }
+                                />
+                                <Dias
+                                    {...{ data, hoje, ultimoDia }}
+                                    escolher={(dia) => escolher({ data: dia })}
+                                />
+                                <div className="linha">
+                                    <h2>Horários livres</h2>
+                                    {horarios.length > 8 && (
+                                        <button
+                                            className="atalho"
+                                            onClick={() =>
+                                                setExpandido(!expandido)
+                                            }
+                                            aria-expanded={expandido}
+                                        >
+                                            {expandido
+                                                ? 'Mostrar menos'
+                                                : `Ver todos (${horarios.length})`}
+                                        </button>
+                                    )}
+                                </div>
+                                <div role="status">
+                                    {carregando
+                                        ? 'Atualizando horários…'
+                                        : !selecao.data
+                                          ? 'Selecione uma data válida.'
+                                          : !horarios.length && (
+                                                <>
+                                                    Nenhum horário livre neste
+                                                    dia.{' '}
+                                                    {data < ultimoDia && (
+                                                        <button
+                                                            className="atalho"
+                                                            onClick={() =>
+                                                                escolher({
+                                                                    data: somarDias(
+                                                                        data,
+                                                                        1,
+                                                                    ),
+                                                                })
+                                                            }
+                                                        >
+                                                            Ver dia seguinte
+                                                        </button>
+                                                    )}
+                                                </>
+                                            )}
+                                </div>
+                                <div className="horas">
+                                    {horarios
+                                        .filter(
+                                            (h, i) =>
+                                                expandido ||
+                                                i < 8 ||
+                                                h.valor === hora,
+                                        )
+                                        .map((h) => (
+                                            <button
+                                                key={h.valor}
+                                                data-test={`horario-${h.hora}`}
+                                                aria-pressed={
+                                                    horario?.valor === h.valor
+                                                }
+                                                onClick={() => setHora(h.valor)}
+                                            >
+                                                {h.hora}
+                                            </button>
+                                        ))}
+                                </div>
+                            </>
+                        )}
+                    </fieldset>
+                </section>
+                {servico && (
+                    <aside>
+                        <h2>Sua reserva</h2>
+                        {resumo}
+                        <button
+                            className="acao"
+                            disabled={!horario || carregando}
+                            onClick={revisar}
+                        >
+                            Revisar <ArrowRight />
+                        </button>
+                        <small>Você confirma na próxima etapa.</small>
+                    </aside>
+                )}
+            </main>
+            <div className="rodape">
+                {servico && horario && (
+                    <div className="linha limite">
+                        <div aria-live="polite">
+                            <b>{formatarPreco(servico.preco_centavos)}</b>
+                            <small>
+                                {servico.nome} · {data.slice(8)}/
+                                {data.slice(5, 7)} às {horario.hora}
+                            </small>
+                        </div>
+                        <button
+                            className="acao"
+                            disabled={carregando}
+                            onClick={revisar}
+                        >
+                            Revisar <ArrowRight />
+                        </button>
+                    </div>
+                )}
+                {navegacao}
             </div>
-        </>
+            <Dialog
+                open={painel !== null}
+                onOpenChange={(aberto) => {
+                    if (!aberto) setPainel(null);
+                }}
+            >
+                <DialogContent
+                    style={tema}
+                    className="max-h-[90dvh] overflow-y-auto"
+                >
+                    <DialogHeader>
+                        <DialogTitle>
+                            {painel === 'negocio'
+                                ? negocio.nome
+                                : painel === 'revisar'
+                                  ? 'Confira sua reserva'
+                                  : 'Minha reserva'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {painel === 'negocio'
+                                ? (negocio.telefone ?? 'Agendamento online')
+                                : painel === 'revisar'
+                                  ? 'Confira os detalhes e preencha seus dados.'
+                                  : 'Para consultar, remarcar ou cancelar uma reserva já feita, abra o link enviado no e-mail de confirmação.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {painel === 'negocio' && profissionais.length > 0 && (
+                        <p>
+                            Equipe para {servico?.nome}:{' '}
+                            {profissionais.map((p) => p.nome).join(', ')}
+                        </p>
+                    )}
+                    {painel === 'revisar' &&
+                        (servico && horario ? (
+                            <>
+                                {resumo}
+                                <RevisaoAgendamento
+                                    slug={negocio.slug}
+                                    servico={servico}
+                                    profissional={profissional}
+                                    horarioEscolhido={horario}
+                                />
+                            </>
+                        ) : (
+                            <p role="alert">
+                                O horário não está mais disponível. Volte à
+                                agenda e escolha outro.
+                            </p>
+                        ))}
+                </DialogContent>
+            </Dialog>
+        </div>
     );
 }

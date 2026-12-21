@@ -1,0 +1,427 @@
+.agenda-publica {
+    --papel: light-dark(#fff, #232427);
+    --suave: color-mix(in srgb, var(--marca) 9%, var(--papel));
+    --linha: light-dark(#dce1e8, #424957);
+    --fotos: url('./barbearia-exemplo.jpg');
+    background: light-dark(#f8f9fa, #151617);
+    color: light-dark(#222329, #f6f6f7);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    .limite {
+        width: min(92%, 1100px);
+        margin-inline: auto;
+    }
+    .linha,
+    nav,
+    nav button,
+    .acao,
+    header a,
+    .equipe button,
+    .inicial {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .linha {
+        justify-content: space-between;
+        min-height: 48px;
+    }
+    h2 {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+    }
+    small {
+        display: block;
+        color: var(--muted-foreground);
+        font-size: 13px;
+        margin-top: 3px;
+    }
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+    button:disabled,
+    fieldset:disabled {
+        opacity: 0.65;
+        cursor: wait;
+    }
+    button:focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 2px;
+    }
+    .barra,
+    .rodape,
+    .servicos button,
+    .equipe button,
+    .horas button,
+    aside {
+        background: var(--papel);
+    }
+    .barra strong {
+        font-size: 22px;
+        letter-spacing: -1px;
+        color: var(--destaque);
+    }
+    nav button {
+        min-height: 54px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--muted-foreground);
+    }
+    nav button[aria-current],
+    nav button:hover {
+        color: var(--destaque);
+        font-weight: 650;
+    }
+    nav svg {
+        display: none;
+    }
+    header {
+        position: relative;
+        background: var(--marca);
+        color: var(--sobre-marca);
+        display: grid;
+        align-content: center;
+        min-height: clamp(150px, 17vw, 210px);
+        padding-block: 22px;
+    }
+    .capa-propria,
+    .capa-exemplo {
+        color: white;
+    }
+    .capa-propria::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #000b, #0007);
+        z-index: 1;
+    }
+    .capa-propria .limite {
+        z-index: 2;
+    }
+    .capa-exemplo {
+        background:
+            linear-gradient(90deg, #101526e6, transparent 90%),
+            var(--fotos) center 8% / max(100%, 660px) auto;
+    }
+    h1 {
+        font:
+            400 clamp(32px, 5vw, 54px)/1.08 Georgia,
+            serif;
+        letter-spacing: -0.045em;
+    }
+    header a {
+        margin-top: 10px;
+        width: fit-content;
+    }
+    .conteudo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 32%;
+        gap: 4%;
+        align-items: start;
+        padding-block: 26px 36px;
+    }
+    .servicos,
+    .dias,
+    .horas {
+        display: grid;
+        gap: 9px;
+    }
+    .servicos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 12px;
+    }
+    @media (min-width: 960px) {
+        .servicos:has(button:nth-child(4)) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    fieldset button:not(.atalho) {
+        border: 1px solid var(--linha);
+        border-radius: 12px;
+        min-height: 44px;
+    }
+    fieldset button:not(.atalho):is(:hover, [aria-pressed='true']) {
+        border-color: var(--destaque);
+        color: var(--destaque);
+    }
+    fieldset button:not(.atalho)[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 1px var(--destaque);
+        background: var(--suave);
+    }
+    .servicos button {
+        position: relative;
+        overflow: hidden;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+    }
+    .dados-servico {
+        padding: 12px;
+        font-size: 16px;
+    }
+    .servicos [aria-pressed='true'] .dados-servico:first-child {
+        padding-right: 32px;
+    }
+    .selecionado {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--marca);
+        color: var(--sobre-marca);
+        border: 1px solid white;
+        padding: 3px;
+    }
+    .foto-servico {
+        width: 100%;
+        aspect-ratio: 1.85;
+        overflow: hidden;
+        position: relative;
+    }
+    .inicial {
+        justify-content: center;
+        background: var(--suave);
+        color: var(--destaque);
+    }
+    .foto-servico:empty::before,
+    .foto-equipe {
+        background-image: var(--fotos);
+        background-size: 304% auto;
+    }
+    .foto-servico:empty::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 100%;
+        aspect-ratio: 1;
+        background-position: inherit;
+    }
+    .trocar-equipe {
+        display: none;
+    }
+    .equipe {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 16px 0 8px;
+    }
+    .foto-equipe,
+    .inicial {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        flex: none;
+    }
+    fieldset .equipe button:not(.atalho) {
+        padding: 5px 10px;
+        border-radius: 28px;
+        font-size: 13px;
+    }
+    .dias {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-bottom: 8px;
+    }
+    .dias button {
+        padding: 8px 0;
+        background: var(--papel);
+        font-size: 12px;
+        text-transform: capitalize;
+    }
+    .dias b {
+        display: block;
+        font-size: 16px;
+    }
+    .horas {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        font-variant-numeric: tabular-nums;
+    }
+    fieldset :is(.horas, .dias) button:not(.atalho)[aria-pressed='true'],
+    .acao {
+        background: var(--marca);
+        color: var(--sobre-marca);
+    }
+    .outra-data,
+    .atalho {
+        font-size: 13px;
+        color: var(--destaque);
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .outra-data input {
+        font-size: 14px;
+        width: 132px;
+        text-decoration: none;
+        padding: 4px;
+        border: 1px solid var(--linha);
+        border-radius: 8px;
+        min-height: 44px;
+    }
+    aside {
+        display: grid;
+        gap: 18px;
+        padding: 22px;
+        border: 1px solid var(--linha);
+        border-radius: 16px;
+        position: sticky;
+        top: 16px;
+    }
+    aside h2 {
+        font:
+            400 25px Georgia,
+            serif;
+    }
+    aside small {
+        text-align: center;
+    }
+    .acao {
+        justify-content: center;
+        font-size: 15px;
+        min-height: 48px;
+        font-weight: 600;
+        border-radius: 12px;
+    }
+    .acao:hover {
+        filter: brightness(0.95);
+    }
+    .acao svg {
+        width: 18px;
+    }
+    .rodape {
+        display: none;
+    }
+    @media (max-width: 800px) {
+        fieldset .trocar-equipe:not(.atalho) {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 13px;
+            border: none;
+        }
+        .retratos {
+            display: flex;
+            padding-left: 8px;
+        }
+        .retratos > * {
+            margin-left: -8px;
+            border: 2px solid var(--papel);
+        }
+        .equipe[data-aberta='false'] {
+            display: none;
+        }
+        .conteudo {
+            display: block;
+            padding-block: 16px 24px;
+            flex: 1;
+        }
+        .barra,
+        aside {
+            display: none;
+        }
+        .rodape {
+            display: block;
+            position: sticky;
+            bottom: 0;
+            border-top: 1px solid var(--linha);
+            box-shadow: 0 -6px 16px #00000006;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 5;
+        }
+        .rodape .linha {
+            padding-block: 12px;
+        }
+        .rodape b {
+            font-size: 18px;
+            color: var(--destaque);
+        }
+        .acao {
+            flex: 0 0 44%;
+        }
+        nav {
+            border-top: 1px solid var(--linha);
+            gap: 0;
+        }
+        nav button {
+            flex: 1;
+            flex-direction: column;
+            justify-content: center;
+            gap: 3px;
+            padding: 6px 0;
+            font-size: 12px;
+        }
+        nav svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+        }
+        header {
+            min-height: 136px;
+            align-content: end;
+        }
+        .capa-exemplo {
+            background:
+                linear-gradient(0deg, #09172de8, transparent),
+                var(--fotos) center 6% / max(100%, 510px) auto;
+        }
+        .horas button {
+            scroll-margin-bottom: 160px;
+        }
+    }
+    @media (max-width: 540px) {
+        .servicos,
+        .dias,
+        .horas {
+            gap: 5px;
+        }
+        .servicos {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x proximity;
+            padding-bottom: 5px;
+        }
+        .servicos button {
+            flex: 0 0 calc((100% - 10px)/3);
+            scroll-snap-align: start;
+        }
+        .servicos:has(button:nth-child(4)) button {
+            flex-basis: 31%;
+        }
+        .dados-servico {
+            padding: 8px 5px;
+            font-size: 13px;
+        }
+        .dados-servico small {
+            font-size: 12px;
+        }
+        .foto-servico {
+            aspect-ratio: 1.35;
+        }
+        .equipe {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        fieldset .equipe button:not(.atalho) {
+            justify-content: center;
+            padding: 5px;
+        }
+        .outra-data {
+            font-size: 0;
+            gap: 0;
+        }
+        .dias b {
+            font-size: 14px;
+        }
+    }
+}
