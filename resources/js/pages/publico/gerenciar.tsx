@@ -232,7 +232,7 @@ export default function Gerenciar({
                         recomecar:
                             AssistenteController.recomecarPeloLink.url(token),
                     }}
-                    convite={`Oi, ${agendamento.cliente.split(' ')[0]}! Precisa remarcar ou cancelar? Eu resolvo para você.`}
+                    convite={`Oi, ${agendamento.cliente.split(' ')[0]}! Precisa remarcar ou cancelar?`}
                     saudacao={`Oi, ${agendamento.cliente.split(' ')[0]}! Sou a Bia, assistente virtual de ${negocio.nome}. Posso remarcar ou cancelar este agendamento para você. É só dizer o que precisa.`}
                     sugestoes={[
                         'Quero remarcar',

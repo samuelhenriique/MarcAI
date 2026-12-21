@@ -697,14 +697,14 @@ export default function Agendar({
                             negocio.slug,
                         ),
                     }}
-                    convite="Oi! Prefere ser atendido por mim? Eu vejo os horários e marco para você."
+                    convite="Oi! Prefere ser atendido por mim?"
                     saudacao={`Oi! Sou a Bia, assistente virtual de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário.`}
                     sugestoes={[
                         'Quais serviços vocês fazem?',
                         'Qual o próximo horário livre?',
                     ]}
                     // No celular, acima da barra fixa da reserva
-                    className="max-[800px]:bottom-[148px]"
+                    className="max-[800px]:bottom-[142px]"
                 />
             )}
         </div>

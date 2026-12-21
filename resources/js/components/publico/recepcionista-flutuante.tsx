@@ -49,9 +49,14 @@ export function RecepcionistaFlutuante({
             return;
         }
 
-        const espera = window.setTimeout(() => setMostrarConvite(true), 1500);
+        const aparece = window.setTimeout(() => setMostrarConvite(true), 1500);
+        // Some sozinho depois de um tempo, para não ficar cobrindo a página
+        const some = window.setTimeout(() => setMostrarConvite(false), 12000);
 
-        return () => window.clearTimeout(espera);
+        return () => {
+            window.clearTimeout(aparece);
+            window.clearTimeout(some);
+        };
     }, [emAndamento]);
 
     useEffect(() => {
@@ -92,7 +97,7 @@ export function RecepcionistaFlutuante({
                     'fixed z-50 flex flex-col overflow-hidden border bg-background text-foreground shadow-2xl',
                     // Celular: folha que sobe de baixo. Computador: janela no canto
                     'inset-x-0 bottom-0 h-[85dvh] rounded-t-2xl',
-                    'sm:inset-x-auto sm:bottom-4 sm:left-4 sm:h-[min(620px,calc(100dvh-32px))] sm:w-[380px] sm:rounded-2xl',
+                    'sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(620px,calc(100dvh-32px))] sm:w-[380px] sm:rounded-2xl',
                     !aberto && 'hidden',
                 )}
                 data-test="painel-da-recepcionista"
@@ -130,24 +135,24 @@ export function RecepcionistaFlutuante({
             {!aberto && (
                 <div
                     className={cn(
-                        'fixed bottom-4 left-4 z-40 flex items-end gap-2',
+                        'fixed right-3 bottom-3 z-40 flex flex-row-reverse items-end gap-2 sm:right-4 sm:bottom-4',
                         className,
                     )}
                 >
                     <button
                         type="button"
                         onClick={abrir}
-                        className="relative shrink-0 rounded-full shadow-lg ring-4 ring-background transition-transform hover:scale-105 focus-visible:ring-primary focus-visible:outline-none"
+                        className="relative shrink-0 rounded-full shadow-lg ring-2 ring-background transition-transform hover:scale-105 focus-visible:ring-primary focus-visible:outline-none sm:ring-4"
                         aria-label={`Conversar com ${NOME_DA_RECEPCIONISTA}, a assistente virtual`}
                         data-test="abrir-recepcionista"
                     >
-                        <AvatarRecepcionista className="size-14" />
-                        <span className="absolute right-0.5 bottom-0.5 size-3.5 rounded-full bg-green-500 ring-2 ring-background" />
+                        <AvatarRecepcionista className="size-12 sm:size-14" />
+                        <span className="absolute right-0 bottom-0 size-3 rounded-full bg-green-500 ring-2 ring-background sm:size-3.5" />
                     </button>
 
                     {mostrarConvite && (
                         <div
-                            className="relative mb-2 max-w-[min(260px,calc(100vw-110px))] rounded-2xl rounded-bl-sm border bg-background p-3 pr-8 text-sm text-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+                            className="relative mb-1 max-w-[200px] rounded-2xl rounded-br-sm border bg-background py-2 pr-7 pl-3 text-xs text-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 sm:mb-2 sm:max-w-[250px] sm:p-3 sm:pr-8 sm:text-sm"
                             data-test="convite-da-recepcionista"
                         >
                             <button

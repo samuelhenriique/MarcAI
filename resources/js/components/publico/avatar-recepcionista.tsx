@@ -1,13 +1,42 @@
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Nome da recepcionista virtual. Fictícia: o chat sempre diz que é uma assistente com IA. */
 export const NOME_DA_RECEPCIONISTA = 'Bia';
 
+/** Foto da recepcionista (pessoa fictícia). Sem o arquivo, fica a ilustração. */
+const FOTO = '/images/recepcionista.webp';
+
+/** Mostra a foto só depois de carregada; até lá (ou sem o arquivo), a ilustração. */
+function useFotoCarregada(): boolean {
+    const [carregada, setCarregada] = useState(false);
+
+    useEffect(() => {
+        const imagem = new Image();
+        imagem.onload = () => setCarregada(true);
+        imagem.src = FOTO;
+    }, []);
+
+    return carregada;
+}
+
 /**
- * Retrato ilustrado da recepcionista virtual (fictícia), com fone de atendimento.
- * O fundo usa a cor do negócio (--marca), quando a página tiver uma.
+ * Rosto da recepcionista virtual (fictícia): a foto, ou um retrato ilustrado com fone
+ * de atendimento, com o fundo na cor do negócio (--marca).
  */
 export function AvatarRecepcionista({ className }: { className?: string }) {
+    const fotoCarregada = useFotoCarregada();
+
+    if (fotoCarregada) {
+        return (
+            <img
+                src={FOTO}
+                alt={`${NOME_DA_RECEPCIONISTA}, recepcionista virtual`}
+                className={cn('shrink-0 rounded-full object-cover', className)}
+            />
+        );
+    }
+
     return (
         <svg
             viewBox="0 0 64 64"
