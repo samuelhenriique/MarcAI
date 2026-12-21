@@ -40,14 +40,14 @@ As regras de como o sistema deve se comportar, e as decisões ainda em aberto, f
 
 ## Stack
 
-| Camada            | Tecnologia                                            |
-| ----------------- | ----------------------------------------------------- |
-| Back-end          | PHP 8.3+, Laravel                                     |
-| Front-end         | React, TypeScript, Inertia.js, Tailwind CSS           |
-| Banco de dados    | PostgreSQL                                            |
-| Filas e agendador | Laravel Queue (driver database) e Laravel Scheduler   |
-| Testes            | Pest (back-end)                                       |
-| IA                | API da Anthropic (Claude Haiku 5.5), com tool calling |
+| Camada            | Tecnologia                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| Back-end          | PHP 8.3+, Laravel                                                                     |
+| Front-end         | React, TypeScript, Inertia.js, Tailwind CSS                                           |
+| Banco de dados    | PostgreSQL                                                                            |
+| Filas e agendador | Laravel Queue (driver database) e Laravel Scheduler                                   |
+| Testes            | Pest (back-end)                                                                       |
+| IA                | API da Anthropic (Claude Haiku 5.5) ou Groq (gratuito, para testes), com tool calling |
 
 ## Integrações
 
@@ -93,13 +93,13 @@ Cada etapa entrega algo funcionando e é publicada no repositório antes da pró
 
 ## Decisões
 
-| Tema           | Decisão                                                                                                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Negócios       | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio. |
-| Cliente final  | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2.                         |
-| Painel         | Donos e profissionais entram com e-mail e senha.                                                                                                                             |
-| Provedor de IA | Claude Haiku 5.5, pela API da Anthropic. O código fica isolado atrás da interface `ModeloDeLinguagem` para permitir a troca.                                                 |
-| Hospedagem     | Escolhida na etapa 6.                                                                                                                                                        |
+| Tema           | Decisão                                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Negócios       | Vários negócios na mesma instalação (multi-tenant). Cada negócio tem uma página pública própria, como `/b/barbearia-do-joao`, e todos os dados ficam ligados ao seu negócio.                               |
+| Cliente final  | Agenda sem criar conta, informando nome, e-mail e telefone. Recebe por e-mail um link para cancelar ou reagendar. O Telegram é vinculado na etapa 2.                                                       |
+| Painel         | Donos e profissionais entram com e-mail e senha.                                                                                                                                                           |
+| Provedor de IA | Claude Haiku 5.5, pela API da Anthropic. Para testar sem custo, o Groq (API compatível com a da OpenAI). O código fica isolado atrás da interface `ModeloDeLinguagem`, e o provedor é escolhido no `.env`. |
+| Hospedagem     | Escolhida na etapa 6.                                                                                                                                                                                      |
 
 ## Fluxo de trabalho
 
@@ -168,10 +168,20 @@ No ambiente local o Mercado Pago não consegue chamar o webhook, mas não faz fa
 
 ### Assistente de IA
 
-O chat “Prefere conversar?” aparece na página pública e no link do agendamento quando há uma chave da API da Anthropic. Para ligar:
+O chat “Prefere conversar?” aparece na página pública e no link do agendamento quando o provedor escolhido em `ASSISTENTE_PROVEDOR` tem chave. Sem chave, o chat simplesmente não aparece.
+
+**Groq (gratuito, para testes)**
+
+1. Em [console.groq.com/keys](https://console.groq.com/keys), entre (ou crie a conta) e crie uma chave.
+2. No `.env`, use `ASSISTENTE_PROVEDOR=groq` e coloque a chave em `GROQ_API_KEY`.
+3. O modelo é o Llama 3.3 70B (`llama-3.3-70b-versatile`); dá para trocar com `GROQ_MODELO`. A cota gratuita tem limite de pedidos por minuto e por dia; quando passa, o chat avisa que o assistente não respondeu.
+
+**Claude (pago, o padrão)**
 
 1. Em [platform.claude.com](https://platform.claude.com), entre (ou crie a conta) e, em **API Keys**, crie uma chave.
-2. Coloque a chave em `ANTHROPIC_API_KEY` no `.env`. Sem ela, o chat simplesmente não aparece.
-3. O modelo é o Claude Haiku 5.5 (`claude-haiku-5-5`); dá para trocar com `ANTHROPIC_MODELO`. Cada conversa custa frações de centavo, e há limite de mensagens por conversa e por minuto.
+2. No `.env`, use `ASSISTENTE_PROVEDOR=claude` e coloque a chave em `ANTHROPIC_API_KEY`.
+3. O modelo é o Claude Haiku 5.5 (`claude-haiku-5-5`); dá para trocar com `ANTHROPIC_MODELO`. Cada conversa custa frações de centavo.
+
+Nos dois, há limite de mensagens por conversa e por minuto.
 
 O assistente só consulta e propõe: agendar, remarcar e cancelar acontecem quando o cliente toca em **Confirmar**, pelas mesmas regras do formulário.

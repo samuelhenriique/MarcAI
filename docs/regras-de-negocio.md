@@ -292,6 +292,7 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] No **link do agendamento**: o assistente propõe **remarcar** (mesmo serviço, outro dia, horário ou profissional) ou **cancelar** aquele agendamento, só enquanto o cliente ainda pode alterar (prazo da seção 9).
 - [Implementada] A identidade vem **só do link**. Pela página pública o assistente não vê nem altera agendamentos de ninguém; para remarcar ou cancelar, o cliente usa o link que recebeu por e-mail.
 - [Implementada] Usa o **Claude Haiku 5.5** pela API da Anthropic, com a chave `ANTHROPIC_API_KEY` no `.env` (uma conta para todos os negócios). Sem a chave, o chat não aparece e o formulário funciona como antes.
+- [Implementada] Para testar sem custo, `ASSISTENTE_PROVEDOR=groq` usa o **Groq** (cota gratuita, modelo Llama 3.3 70B) com a chave `GROQ_API_KEY`. As ferramentas, os limites e a confirmação por botão são os mesmos (#28).
 
 **Confirmação**
 
@@ -306,7 +307,7 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] Limites para proteger o custo: até **1000 caracteres** por mensagem, **20 mensagens** por conversa (depois, "Recomeçar" ou o formulário) e 20 por minuto. Cada mensagem faz no máximo 6 chamadas ao modelo.
 - [Implementada] Se a API falhar, o cliente é avisado e a mensagem não entra no histórico. Pedidos fora do assunto recebem uma resposta educada.
 
-> No código: `App\Services\Assistente` (`AssistenteDeAgendamento` com o laço da conversa, `Ferramentas`, e `Claude`, atrás da interface `ModeloDeLinguagem`), o `AssistenteController` e o componente `assistente-de-agendamento.tsx`.
+> No código: `App\Services\Assistente` (`AssistenteDeAgendamento` com o laço da conversa, `Ferramentas`, e `Claude` ou `CompativelComOpenAI`, atrás da interface `ModeloDeLinguagem`), o `AssistenteController` e o componente `assistente-de-agendamento.tsx`.
 
 ---
 
