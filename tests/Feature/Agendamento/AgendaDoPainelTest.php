@@ -42,8 +42,10 @@ test('o dono vê os agendamentos do dia de todos, em ordem', function () {
             ->component('agenda/index')
             ->where('visao', 'dia')
             ->where('data', '2026-12-14')
-            ->where('anterior', '2026-12-13')
-            ->where('proximo', '2026-12-15')
+            ->where('anterior', '2026-12-07')
+            ->where('proximo', '2026-12-21')
+            ->has('dias', 7)
+            ->where('dias.6', '2026-12-20')
             ->where('podeFiltrar', true)
             ->has('agendamentos', 2)
             ->where('agendamentos.0.hora', '09:00')
@@ -52,6 +54,19 @@ test('o dono vê os agendamentos do dia de todos, em ordem', function () {
             ->where('agendamentos.0.cliente.nome', 'Maria')
             ->where('agendamentos.1.profissional', 'Bruno')
             ->where('urlPublica', route('publico.show', $this->negocio)));
+});
+
+test('destaca apenas reservas confirmadas do horário atual até o instante final', function () {
+    agendarNoPainel($this->ana, '2026-12-14 07:30');
+    agendarNoPainel($this->bruno, '2026-12-14 07:45', ['status' => 'pendente']);
+    agendarNoPainel($this->ana, '2026-12-14 08:00', ['status' => 'confirmado']);
+
+    $this->actingAs($this->dono)->get(route('agenda.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('horaAtual', '08:00')
+            ->where('agendamentos.0.emCurso', false)
+            ->where('agendamentos.1.emCurso', false)
+            ->where('agendamentos.2.emCurso', true));
 });
 
 test('a visão da semana vai de segunda a domingo', function () {

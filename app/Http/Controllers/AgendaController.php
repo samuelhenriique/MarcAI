@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StatusAgendamento;
 use App\Exceptions\AgendamentoNaoPodeSerAlterado;
 use App\Models\Agendamento;
+use App\Models\Pagamento;
 use App\Models\Profissional;
+use App\Models\Servico;
 use App\Models\Usuario;
 use App\Services\AgendarHorario;
 use Carbon\CarbonImmutable;
@@ -32,7 +35,9 @@ class AgendaController extends Controller
 
         $visao = $request->string('visao')->toString() === 'semana' ? 'semana' : 'dia';
         $dia = $this->diaDaUrl($request->string('data')->toString(), $fuso);
-        $inicio = $visao === 'semana' ? $dia->startOfWeek(CarbonImmutable::MONDAY) : $dia;
+        $agora = CarbonImmutable::now($fuso);
+        $segunda = $dia->startOfWeek(CarbonImmutable::MONDAY);
+        $inicio = $visao === 'semana' ? $segunda : $dia;
         $fim = $visao === 'semana' ? $inicio->addWeek() : $inicio->addDay();
 
         // Dono: todos, ou o profissional do filtro. Profissional: só ele (sem cadastro, nada).
@@ -47,7 +52,7 @@ class AgendaController extends Controller
             ->where('inicio', '<', $fim->utc())
             ->orderBy('inicio')
             ->get()
-            ->map(function (Agendamento $agendamento) use ($fuso, $usuario) {
+            ->map(function (Agendamento $agendamento) use ($fuso, $usuario, $agora) {
                 $inicio = $agendamento->inicio->setTimezone($fuso);
 
                 return [
@@ -55,6 +60,8 @@ class AgendaController extends Controller
                     'dia' => $inicio->toDateString(),
                     'hora' => $inicio->format('H:i'),
                     'fim' => $agendamento->fim->setTimezone($fuso)->format('H:i'),
+                    'emCurso' => $agendamento->status === StatusAgendamento::Confirmado
+                        && $inicio->lte($agora) && $agendamento->fim->gt($agora),
                     'status' => $agendamento->status->value,
                     'status_rotulo' => $agendamento->status->rotulo(),
                     'servico' => $agendamento->servico->nome,
@@ -65,6 +72,9 @@ class AgendaController extends Controller
                     'sinal' => $agendamento->pagamento ? [
                         'status' => $agendamento->pagamento->status->value,
                         'rotulo' => $agendamento->pagamento->status->rotulo(),
+                        'link' => $usuario->ehDono() && $agendamento->status === StatusAgendamento::Pendente && $agendamento->pagamento->podeSerPago()
+                            ? route('gerenciar.show', $agendamento->token) : null,
+                        'prazo' => $agendamento->pagamento->expira_em->setTimezone($fuso)->format('d/m H:i'),
                     ] : null,
                     'pode_cancelar' => $usuario->ehDono() && $this->podeCancelar($agendamento),
                 ];
@@ -73,12 +83,25 @@ class AgendaController extends Controller
         return Inertia::render('agenda/index', [
             'visao' => $visao,
             'data' => $dia->toDateString(),
-            'dias' => collect(range(0, $visao === 'semana' ? 6 : 0))
-                ->map(fn (int $i) => $inicio->addDays($i)->toDateString()),
-            'hoje' => CarbonImmutable::now($fuso)->toDateString(),
-            'anterior' => ($visao === 'semana' ? $dia->subWeek() : $dia->subDay())->toDateString(),
-            'proximo' => ($visao === 'semana' ? $dia->addWeek() : $dia->addDay())->toDateString(),
+            'dias' => collect(range(0, 6))
+                ->map(fn (int $i) => $segunda->addDays($i)->toDateString()),
+            'hoje' => $agora->toDateString(),
+            'horaAtual' => $agora->format('H:i'),
+            'anterior' => $dia->subWeek()->toDateString(),
+            'proximo' => $dia->addWeek()->toDateString(),
             'agendamentos' => $agendamentos,
+            'reservaCriada' => $request->session()->get('reservaCriada'),
+            'manual' => fn () => $usuario->ehDono() ? [
+                'limite' => $agora->addDays($negocio->limite_dias_futuro)->toDateString(),
+                'prazo' => Pagamento::MINUTOS_PARA_PAGAR,
+                'servicos' => Servico::query()->ativos()->orderBy('nome')
+                    ->with(['profissionais' => fn ($q) => $q->where('ativo', true)->orderBy('nome')->select('profissionais.id', 'nome')])
+                    ->get()->map(fn (Servico $s) => [
+                        'id' => $s->id, 'nome' => $s->nome, 'preco' => $s->preco_centavos, 'duracao' => $s->duracao_minutos,
+                        'sinal' => $s->cobraSinal() ? $s->sinal_centavos : 0,
+                        'profissionais' => $s->profissionais->map->only(['id', 'nome']),
+                    ]),
+            ] : null,
             'podeFiltrar' => $usuario->ehDono(),
             'profissionais' => $usuario->ehDono()
                 ? Profissional::query()->orderByDesc('ativo')->orderBy('nome')->get(['id', 'nome'])

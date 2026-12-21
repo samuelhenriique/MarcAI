@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AgendamentoManualController;
 use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\BloqueioController;
 use App\Http\Controllers\DashboardController;
@@ -69,6 +70,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Agenda do dia ou da semana. O profissional vê só a dele.
     Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+    Route::get('agenda/clientes', [AgendamentoManualController::class, 'clientes'])->name('agenda.clientes');
+    Route::get('agenda/horarios', [AgendamentoManualController::class, 'horarios'])->name('agenda.horarios');
+    Route::post('agenda', [AgendamentoManualController::class, 'store'])->name('agenda.store');
     Route::post('agenda/{agendamento}/cancelar', [AgendaController::class, 'cancelar'])->name('agenda.cancelar');
 
     // Serviço não tem exclusão, só desativação (ver docs/regras-de-negocio.md)

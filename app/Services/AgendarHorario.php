@@ -42,27 +42,31 @@ final class AgendarHorario
     /**
      * @param  Profissional|null  $profissional  null = qualquer profissional livre no horário
      * @param  CarbonImmutable  $inicio  o horário escolhido (qualquer fuso; é convertido para o do negócio)
-     * @param  array{nome: string, email: string, telefone: string}  $dadosDoCliente
+     * @param  Cliente|array{nome: string, email: string, telefone: string}  $dadosDoCliente
+     * @param  bool|null  $cobrarSinal  null mantém a regra pública. Só o dono escolhe no painel.
      *
      * @throws HorarioIndisponivel
      */
-    public function executar(Servico $servico, ?Profissional $profissional, CarbonImmutable $inicio, array $dadosDoCliente): Agendamento
+    public function executar(Servico $servico, ?Profissional $profissional, CarbonImmutable $inicio, Cliente|array $dadosDoCliente, ?bool $cobrarSinal = null): Agendamento
     {
         $negocio = Negocio::query()->findOrFail($servico->negocio_id);
         $inicio = $inicio->setTimezone($negocio->fuso_horario);
 
         try {
-            return DB::transaction(function () use ($negocio, $servico, $profissional, $inicio, $dadosDoCliente) {
-                $cobraSinal = $servico->cobraSinal();
+            return DB::transaction(function () use ($negocio, $servico, $profissional, $inicio, $dadosDoCliente, $cobrarSinal) {
+                $cobraSinal = $cobrarSinal ?? $servico->cobraSinal();
 
                 $profissionalId = $profissional
                     ? $this->confirmarProfissional($servico, $profissional, $inicio)
                     : $this->escolherProfissional($negocio, $servico, $inicio);
 
-                $cliente = Cliente::withoutGlobalScope(EscopoDoNegocio::class)->updateOrCreate(
+                $cliente = $dadosDoCliente instanceof Cliente ? $dadosDoCliente : Cliente::withoutGlobalScope(EscopoDoNegocio::class)->updateOrCreate(
                     ['negocio_id' => $negocio->id, 'email' => mb_strtolower(trim($dadosDoCliente['email']))],
                     ['nome' => $dadosDoCliente['nome'], 'telefone' => $dadosDoCliente['telefone']],
                 );
+                if ($cliente->negocio_id !== $negocio->id) {
+                    throw new \InvalidArgumentException('Cliente de outro negócio.');
+                }
 
                 $agendamento = Agendamento::create([
                     'negocio_id' => $negocio->id,

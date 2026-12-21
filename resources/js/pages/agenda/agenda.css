@@ -1,0 +1,135 @@
+.agenda {
+    container-type: inline-size;
+    .controles {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        grid-template-areas: 'titulo publica publica' 'periodo filtro visao' 'dias dias dias' 'resumo resumo resumo';
+        align-items: center;
+        gap: 16px 10px;
+    }
+    h1 {
+        grid-area: titulo;
+    }
+    .publica {
+        grid-area: publica;
+        justify-self: end;
+        display: flex;
+        gap: 10px;
+    }
+    .periodo {
+        grid-area: periodo;
+    }
+    .visao {
+        grid-area: visao;
+    }
+    .dias {
+        grid-area: dias;
+    }
+    .resumo {
+        grid-area: resumo;
+    }
+    .filtro {
+        grid-area: filtro;
+        width: 180px;
+    }
+    .reserva {
+        display: grid;
+        grid-template-columns: 68px minmax(0, 1.25fr) minmax(0, 1fr) 110px 16px;
+        gap: 12px;
+        align-items: center;
+        padding: 18px 20px;
+        overflow-wrap: anywhere;
+    }
+    .reserva::-webkit-details-marker {
+        display: none;
+    }
+    .profissional {
+        display: flex;
+    }
+    .no-celular {
+        display: none;
+    }
+    .estado {
+        grid-column: 4;
+        justify-self: end;
+    }
+    .seta {
+        grid-column: 5;
+    }
+    .sub {
+        display: block;
+        margin-top: 3px;
+        font-weight: 400;
+        font-size: 13px;
+        color: var(--muted-foreground);
+    }
+    @container (max-width:680px) {
+        .controles {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            grid-template-areas: 'titulo publica visao' 'periodo periodo periodo' 'dias dias dias' 'resumo filtro filtro';
+            gap: 12px 6px;
+        }
+        .periodo {
+            justify-content: space-between;
+        }
+        .publica {
+            display: contents;
+        }
+        .publica a {
+            grid-area: publica;
+            padding-inline: 9px;
+        }
+        .publica button {
+            grid-column: 1/-1;
+            grid-row: 2;
+            height: 44px;
+        }
+        .controles:has(.publica button) {
+            grid-template-areas: 'titulo publica visao' '. . .' 'periodo periodo periodo' 'dias dias dias' 'resumo filtro filtro';
+        }
+        .publica a span {
+            display: none;
+        }
+        .filtro {
+            width: min(44cqw, 180px);
+            justify-self: end;
+            padding-inline: 8px;
+        }
+        .controles:not(:has(.filtro)) .resumo {
+            grid-column: 1/-1;
+        }
+        .reserva {
+            grid-template-columns: 46px minmax(0, 1fr) 16px;
+            gap: 5px 10px;
+            padding: 16px 12px;
+        }
+        .profissional {
+            display: none;
+        }
+        .no-celular {
+            display: inline;
+        }
+        .estado {
+            grid-area: 2/2;
+            justify-self: start;
+        }
+        .seta {
+            grid-area: 1/3/3;
+        }
+        .reserva > span:first-child {
+            grid-row: 1/3;
+            align-self: start;
+        }
+    }
+    @container (max-width:350px) {
+        .controles:has(.publica button) {
+            grid-template-areas: 'titulo publica visao' '. . .' 'periodo periodo periodo' 'dias dias dias' 'resumo resumo resumo' 'filtro filtro filtro';
+        }
+        .controles {
+            grid-template-areas: 'titulo publica visao' 'periodo periodo periodo' 'dias dias dias' 'resumo resumo resumo' 'filtro filtro filtro';
+        }
+        .filtro {
+            width: 100%;
+        }
+    }
+}
