@@ -288,7 +288,8 @@ function Catalogo({
                     />
                 </label>
             </div>
-            <div className="cats">
+            {/* Com uma categoria só, o filtro não ajuda em nada */}
+            <div className="cats" hidden={categorias.length < 2}>
                 {categorias.map((categoria) => {
                     const atual =
                         categoria === (ativa || resultados[0]?.categoria);
@@ -549,17 +550,34 @@ function Dias({
     );
 }
 
-// No celular a oferta altera a altura do resumo. Reserve espaço para o último card.
+// No celular o resumo fica preso embaixo e muda de altura. A lista reserva espaço para
+// o último card, e a Bia flutua logo acima do resumo: as duas medidas vão na raiz.
 function medirResumo(resumo: HTMLElement | null) {
     if (!resumo) return;
-    const observador = new ResizeObserver(() => {
-        resumo.parentElement?.style.setProperty(
+    const raiz = document.documentElement;
+    const medir = () => {
+        const preso = getComputedStyle(resumo).position === 'sticky';
+        raiz.style.setProperty(
             '--altura-resumo',
-            resumo.offsetHeight + 'px',
+            (preso ? resumo.offsetHeight : 0) + 'px',
         );
-    });
+        // Distância do topo do resumo até o fim da tela (a página pode ser mais curta que ela)
+        const acima = preso
+            ? Math.max(0, innerHeight - resumo.getBoundingClientRect().top)
+            : 0;
+        raiz.style.setProperty('--acima-do-resumo', acima + 'px');
+    };
+    const observador = new ResizeObserver(medir);
     observador.observe(resumo);
-    return () => observador.disconnect();
+    addEventListener('scroll', medir, { passive: true });
+    addEventListener('resize', medir);
+    return () => {
+        observador.disconnect();
+        removeEventListener('scroll', medir);
+        removeEventListener('resize', medir);
+        raiz.style.removeProperty('--altura-resumo');
+        raiz.style.removeProperty('--acima-do-resumo');
+    };
 }
 
 export default function Agendar({

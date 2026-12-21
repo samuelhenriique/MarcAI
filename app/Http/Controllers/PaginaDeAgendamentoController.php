@@ -51,7 +51,7 @@ class PaginaDeAgendamentoController extends Controller
             : $servicos->first();
         $ids = $request->array('servicos');
         if ($ids !== []) {
-            $request->validate(['servicos' => 'array|list', 'servicos.*' => 'integer|distinct']);
+            $request->validate(['servicos' => 'array|list|max:'.SelecaoServicos::MAXIMO, 'servicos.*' => 'integer|distinct']);
             $catalogo = $servicos->keyBy('id');
             $itens = [];
             foreach ($ids as $id) {

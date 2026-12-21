@@ -506,6 +506,9 @@
         font-size: 12px;
         font-weight: 400;
     }
+    & .cats[hidden] {
+        display: none;
+    }
     & .cats {
         display: flex;
         flex-wrap: nowrap;
@@ -730,10 +733,12 @@
     }
 }
 @media (max-width: 700px) {
-    .bia-agenda {
-        position: static;
-        justify-content: flex-start;
-        padding: 8px 14px;
-        background: #151517;
+    /* A Bia continua flutuando, logo acima do resumo preso no rodapé */
+    body .bia-agenda {
+        bottom: calc(var(--acima-do-resumo, 0px) + 10px);
+    }
+    /* Espaço para o último card não ficar embaixo do botão da Bia */
+    .agenda-publica .matches {
+        padding-bottom: 60px;
     }
 }

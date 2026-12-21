@@ -243,3 +243,46 @@ describe('permissões', function () {
             ->and($deOutro->ativo)->toBeTrue();
     });
 });
+
+describe('combos', function () {
+    beforeEach(function () {
+        $this->corte = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Corte']);
+        $this->barba = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Barba']);
+    });
+
+    test('o dono cadastra um combo com serviços avulsos e ativos', function () {
+        $this->actingAs($this->dono)
+            ->post(route('servicos.store'), dadosValidosDoServico([
+                'nome' => 'Corte e barba', 'categoria' => 'Combos', 'componentes' => [$this->corte->id, $this->barba->id],
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $combo = Servico::query()->where('nome', 'Corte e barba')->sole();
+        expect($combo->componentes)->toBe([$this->corte->id, $this->barba->id])
+            ->and($combo->categoria)->toBe('Combos');
+    });
+
+    test('recusa combo com outro combo, serviço desativado, de outro negócio ou um só serviço', function (Closure $componentes) {
+        $this->actingAs($this->dono)
+            ->post(route('servicos.store'), dadosValidosDoServico(['nome' => 'Combo', 'componentes' => $componentes()]))
+            ->assertSessionHasErrors('componentes');
+
+        expect(Servico::query()->where('nome', 'Combo')->exists())->toBeFalse();
+    })->with([
+        'outro combo' => [fn () => [test()->corte->id, Servico::factory()->doNegocio(test()->negocio)->create(['componentes' => [test()->corte->id, test()->barba->id]])->id]],
+        'desativado' => [fn () => [test()->corte->id, Servico::factory()->doNegocio(test()->negocio)->inativo()->create()->id]],
+        'de outro negócio' => [fn () => [test()->corte->id, Servico::factory()->create()->id]],
+        'um só serviço' => [fn () => [test()->corte->id]],
+    ]);
+
+    test('um serviço que já faz parte de um combo não vira combo', function () {
+        Servico::factory()->doNegocio($this->negocio)->create(['componentes' => [$this->corte->id, $this->barba->id]]);
+        $outro = Servico::factory()->doNegocio($this->negocio)->create();
+
+        $this->actingAs($this->dono)
+            ->patch(route('servicos.update', $this->corte), dadosValidosDoServico(['componentes' => [$this->barba->id, $outro->id]]))
+            ->assertSessionHasErrors('componentes');
+
+        expect($this->corte->fresh()->componentes)->toBeNull();
+    });
+});

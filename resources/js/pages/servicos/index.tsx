@@ -69,6 +69,11 @@ export default function Servicos({ servicos, podeGerenciar }: Props) {
                                 key={servico.id}
                                 servico={servico}
                                 podeGerenciar={podeGerenciar}
+                                inativosNoCombo={servicos.filter(
+                                    (outro) =>
+                                        !outro.ativo &&
+                                        servico.componentes?.includes(outro.id),
+                                )}
                             />
                         ))}
                     </ul>
@@ -81,9 +86,12 @@ export default function Servicos({ servicos, podeGerenciar }: Props) {
 function LinhaDoServico({
     servico,
     podeGerenciar,
+    inativosNoCombo,
 }: {
     servico: Servico;
     podeGerenciar: boolean;
+    /** Serviços desativados que fazem parte deste combo. */
+    inativosNoCombo: Servico[];
 }) {
     const acaoDoStatus = servico.ativo
         ? ServicoController.desativar
@@ -114,6 +122,15 @@ function LinhaDoServico({
                     </span>
                     {!servico.ativo && (
                         <Badge variant="secondary">Desativado</Badge>
+                    )}
+                    {servico.ativo && inativosNoCombo.length > 0 && (
+                        <Badge
+                            variant="outline"
+                            className="border-amber-500/60 text-amber-700 dark:text-amber-400"
+                            title={`Desativado: ${inativosNoCombo.map((s) => s.nome).join(', ')}. O combo continua à venda.`}
+                        >
+                            Combo com serviço desativado
+                        </Badge>
                     )}
                 </div>
                 {servico.descricao && (

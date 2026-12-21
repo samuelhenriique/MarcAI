@@ -10,6 +10,9 @@ use Illuminate\Validation\ValidationException;
 /** Uma única janela de atendimento. Cada combo conta pelo seu próprio preço e duração. */
 final readonly class SelecaoServicos
 {
+    /** Quantos serviços cabem numa reserva só. */
+    public const MAXIMO = 10;
+
     public int $id;
 
     public string $nome;

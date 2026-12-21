@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Servico;
+use App\Services\SelecaoServicos;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -29,7 +30,7 @@ class SalvarServicoRequest extends FormRequest
         return [
             'categoria' => ['nullable', 'string', 'max:60'],
             'destaque' => ['sometimes', 'boolean'],
-            'componentes' => ['sometimes', 'array', 'list', 'min:2'],
+            'componentes' => ['sometimes', 'array', 'list', 'min:2', 'max:'.SelecaoServicos::MAXIMO],
             'componentes.*' => ['integer', 'distinct'],
             'nome' => ['required', 'string', 'max:100'],
             'descricao' => ['nullable', 'string', 'max:1000'],
@@ -67,10 +68,10 @@ class SalvarServicoRequest extends FormRequest
             }
             $ids = array_map('intval', $this->array('componentes'));
             $atual = $this->route('servico');
-            $simples = Servico::query()->whereNull('componentes')->whereIn('id', $ids)->count();
+            $simples = Servico::query()->whereNull('componentes')->where('ativo', true)->whereIn('id', $ids)->count();
             if ($simples !== count($ids) || ($atual instanceof Servico &&
                 (in_array($atual->id, $ids, true) || Servico::query()->whereJsonContains('componentes', $atual->id)->exists()))) {
-                $validator->errors()->add('componentes', 'Escolha apenas serviços avulsos do seu negócio. Um combo não pode incluir outro combo.');
+                $validator->errors()->add('componentes', 'Escolha apenas serviços avulsos e ativos do seu negócio. Um combo não pode incluir outro combo.');
             }
         }];
     }
@@ -115,6 +116,7 @@ class SalvarServicoRequest extends FormRequest
     {
         return [
             'componentes.min' => 'Selecione pelo menos dois serviços para o combo.',
+            'componentes.max' => 'Um combo pode ter até '.SelecaoServicos::MAXIMO.' serviços.',
             'nome.required' => 'Informe o nome do serviço.',
             'nome.max' => 'O nome pode ter até 100 caracteres.',
             'descricao.max' => 'A descrição pode ter até 1000 caracteres.',

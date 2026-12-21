@@ -10,6 +10,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Models\Usuario;
 use App\Services\AgendarHorario;
+use App\Services\SelecaoServicos;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 
@@ -336,5 +337,30 @@ test('soma os sinais no servidor em um único pagamento', function () {
     $this->ana->servicos()->attach($barba);
     $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => [$barba->id], 'sinal_centavos' => 1]))->assertSessionHasNoErrors();
     $this->assertDatabaseCount('pagamentos', 1);
-    $this->assertDatabaseHas('pagamentos',['valor_centavos' => 1500]);
+    $this->assertDatabaseHas('pagamentos', ['valor_centavos' => 1500]);
+});
+
+test('sem um profissional que faça todos os serviços escolhidos, não oferece horários', function () {
+    // A barba só o Beto faz; o corte só a Ana
+    $barba = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Barba', 'duracao_minutos' => 30]);
+    profissionalDaSegunda($this->negocio, $barba, 'Beto', '09:00', '11:00');
+
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'servicos' => [$this->corte->id, $barba->id], 'data' => '2026-12-14']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('profissionais', 0)->has('horarios', 0));
+
+    $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => [$barba->id], 'profissional_id' => null]))
+        ->assertSessionHasErrors('inicio');
+    $this->assertDatabaseCount('agendamentos', 0);
+});
+
+test('limita quantos serviços cabem numa reserva', function () {
+    $extras = Servico::factory()->doNegocio($this->negocio)->count(SelecaoServicos::MAXIMO)->create(['duracao_minutos' => 5]);
+    $this->ana->servicos()->attach($extras);
+
+    $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento(['adicionais' => $extras->pluck('id')->all()]))
+        ->assertSessionHasErrors('adicionais');
+    $this->get(route('publico.show', ['negocio' => 'barbearia', 'servicos' => [$this->corte->id, ...$extras->pluck('id')]]))
+        ->assertSessionHasErrors('servicos');
+    $this->assertDatabaseCount('agendamentos', 0);
 });

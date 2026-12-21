@@ -33,7 +33,7 @@ class AgendarRequest extends FormRequest
         return [
             // Só serviços e profissionais ativos do negócio da página
             'servico_id' => ['required', 'integer', Rule::exists('servicos', 'id')->where('negocio_id', $negocio->id)->where('ativo', true)],
-            'adicionais' => ['sometimes', 'array', 'list'],
+            'adicionais' => ['sometimes', 'array', 'list', 'max:'.(SelecaoServicos::MAXIMO - 1)],
             'adicionais.*' => ['required', 'integer', 'distinct', 'different:servico_id'],
             'profissional_id' => ['nullable', 'integer', Rule::exists('profissionais', 'id')->where('negocio_id', $negocio->id)->where('ativo', true)],
             'inicio' => ['required', 'date_format:Y-m-d H:i'],

@@ -370,3 +370,56 @@ describe('cancelar pelo painel', function () {
         expect(agendamentoAtual()->status)->toBe(StatusAgendamento::Confirmado);
     });
 });
+
+describe('remarcar uma reserva com vários serviços', function () {
+    beforeEach(function () {
+        // Corte + barba (60 min), às 09:30 com a Ana. Só a Ana faz a barba.
+        $this->barba = Servico::factory()->doNegocio($this->negocio)->create(['nome' => 'Barba', 'duracao_minutos' => 30, 'preco_centavos' => 2500]);
+        $this->ana->servicos()->attach($this->barba);
+        $this->agendamento->update([
+            'fim' => naSegunda('10:30'),
+            'itens' => [
+                ['id' => $this->corte->id, 'nome' => 'Corte', 'duracao_minutos' => 30, 'preco_centavos' => $this->corte->preco_centavos, 'sinal_centavos' => 0],
+                ['id' => $this->barba->id, 'nome' => 'Barba', 'duracao_minutos' => 30, 'preco_centavos' => 2500, 'sinal_centavos' => 0],
+            ],
+        ]);
+    });
+
+    test('mostra só quem faz todos os serviços, com horários que comportam a soma', function () {
+        $this->get(route('gerenciar.remarcar', ['token' => $this->agendamento->token, 'profissional' => $this->ana->id, 'data' => '2026-12-14']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('agendamento.servico', 'Corte + Barba')
+                ->where('agendamento.duracao_minutos', 60)
+                ->has('profissionais', 1)
+                ->where('profissionais.0.nome', 'Ana')
+                ->where('horarios', [
+                    ['hora' => '09:00', 'valor' => '2026-12-14 09:00'],
+                    ['hora' => '09:30', 'valor' => '2026-12-14 09:30'],
+                    ['hora' => '10:00', 'valor' => '2026-12-14 10:00'],
+                ]));
+    });
+
+    test('remarca mantendo os serviços e a duração total', function () {
+        $token = $this->agendamento->token;
+
+        $this->post(route('gerenciar.salvarRemarcacao', $token), [
+            'profissional_id' => $this->ana->id,
+            'inicio' => '2026-12-14 10:00',
+        ])->assertRedirect(route('gerenciar.show', $token));
+
+        $atual = agendamentoAtual();
+        expect($atual->servicosReservados()->nome)->toBe('Corte + Barba')
+            ->and($atual->inicio->toIso8601String())->toBe('2026-12-14T13:00:00+00:00')
+            ->and($atual->fim->toIso8601String())->toBe('2026-12-14T14:00:00+00:00');
+    });
+
+    test('o Beto, que não faz a barba, não pode receber a reserva', function () {
+        $this->post(route('gerenciar.salvarRemarcacao', $this->agendamento->token), [
+            'profissional_id' => $this->beto->id,
+            'inicio' => '2026-12-14 09:00',
+        ])->assertSessionHasErrors();
+
+        expect(agendamentoAtual()->profissional_id)->toBe($this->ana->id);
+    });
+});

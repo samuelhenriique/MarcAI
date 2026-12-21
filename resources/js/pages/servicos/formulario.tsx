@@ -137,6 +137,13 @@ export default function FormularioDeServico({
                                                     defaultChecked={servico?.componentes?.includes(
                                                         o.id,
                                                     )}
+                                                    // Inativo só fica marcável se já estava no combo, para poder desmarcar
+                                                    disabled={
+                                                        !o.ativo &&
+                                                        !servico?.componentes?.includes(
+                                                            o.id,
+                                                        )
+                                                    }
                                                 />
                                                 {o.nome}
                                                 {!o.ativo && ' (inativo)'}
