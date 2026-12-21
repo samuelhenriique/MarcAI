@@ -31,6 +31,9 @@ Route::prefix('b/{negocio:slug}')->name('publico.')->group(function () {
         ->middleware('throttle:10,1')
         ->name('agendar');
     Route::get('agendado', [PaginaDeAgendamentoController::class, 'confirmacao'])->name('confirmacao');
+    Route::post('agendado/telegram', [PaginaDeAgendamentoController::class, 'enviarTelegram'])
+        ->middleware('throttle:10,1')
+        ->name('telegram');
 
     // Chat de agendamento com IA
     Route::middleware('throttle:20,1')->prefix('assistente')->name('assistente.')->group(function () {
@@ -54,6 +57,7 @@ Route::post('mercadopago/webhook', MercadoPagoWebhookController::class)
 Route::prefix('a/{token}')->name('gerenciar.')->middleware('throttle:30,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
     Route::get('/', [GerenciarAgendamentoController::class, 'show'])->name('show');
     Route::post('cancelar', [GerenciarAgendamentoController::class, 'cancelar'])->name('cancelar');
+    Route::post('telegram', [GerenciarAgendamentoController::class, 'enviarTelegram'])->name('telegram');
     Route::get('remarcar', [GerenciarAgendamentoController::class, 'remarcar'])->name('remarcar');
     Route::post('remarcar', [GerenciarAgendamentoController::class, 'salvarRemarcacao'])->name('salvarRemarcacao');
     Route::post('pagar', [PagamentoDoSinalController::class, 'pagar'])->name('pagar');

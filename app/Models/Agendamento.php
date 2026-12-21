@@ -29,6 +29,8 @@ use Illuminate\Support\Str;
  * @property int $profissional_id
  * @property int $servico_id
  * @property int $cliente_id
+ * @property string|null $nome_cliente
+ * @property string|null $telefone_cliente
  * @property Carbon $inicio
  * @property Carbon $fim
  * @property StatusAgendamento $status
@@ -46,7 +48,7 @@ use Illuminate\Support\Str;
  * @property-read Pagamento|null $pagamento
  */
 #[Fillable([
-    'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'inicio', 'fim', 'status',
+    'negocio_id', 'profissional_id', 'servico_id', 'cliente_id', 'nome_cliente', 'telefone_cliente', 'inicio', 'fim', 'status',
     'lembrete_24h_enviado_em', 'lembrete_2h_enviado_em', 'presenca_confirmada_em',
     'google_evento_id', 'conta_google_id',
 ])]
@@ -148,6 +150,22 @@ class Agendamento extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    /**
+     * O nome informado neste agendamento (o do cadastro, nos antigos).
+     */
+    public function nomeDoCliente(): string
+    {
+        return $this->nome_cliente ?? $this->cliente->nome;
+    }
+
+    /**
+     * O telefone informado neste agendamento (o do cadastro, nos antigos).
+     */
+    public function telefoneDoCliente(): string
+    {
+        return $this->telefone_cliente ?? $this->cliente->telefone;
     }
 
     /**

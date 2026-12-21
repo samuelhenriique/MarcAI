@@ -60,7 +60,9 @@ final class AgendarHorario
                     ? $this->confirmarProfissional($servico, $profissional, $inicio)
                     : $this->escolherProfissional($negocio, $servico, $inicio);
 
-                $cliente = $dadosDoCliente instanceof Cliente ? $dadosDoCliente : Cliente::withoutGlobalScope(EscopoDoNegocio::class)->updateOrCreate(
+                // Quem agenda pela página não comprova o e-mail: o cadastro só é criado, nunca
+                // sobrescrito, e o nome e o telefone digitados ficam só neste agendamento.
+                $cliente = $dadosDoCliente instanceof Cliente ? $dadosDoCliente : Cliente::withoutGlobalScope(EscopoDoNegocio::class)->firstOrCreate(
                     ['negocio_id' => $negocio->id, 'email' => mb_strtolower(trim($dadosDoCliente['email']))],
                     ['nome' => $dadosDoCliente['nome'], 'telefone' => $dadosDoCliente['telefone']],
                 );
@@ -73,6 +75,8 @@ final class AgendarHorario
                     'profissional_id' => $profissionalId,
                     'servico_id' => $servico->id,
                     'cliente_id' => $cliente->id,
+                    'nome_cliente' => $dadosDoCliente instanceof Cliente ? $cliente->nome : $dadosDoCliente['nome'],
+                    'telefone_cliente' => $dadosDoCliente instanceof Cliente ? $cliente->telefone : $dadosDoCliente['telefone'],
                     // O banco guarda em UTC
                     'inicio' => $inicio->utc(),
                     'fim' => $inicio->addMinutes($servico->duracao_minutos)->utc(),

@@ -4,6 +4,8 @@ namespace App\Services\Telegram;
 
 use App\Mail\DescricaoDoPrazo;
 use App\Models\Agendamento;
+use App\Models\Cliente;
+use App\Models\Negocio;
 
 /**
  * Textos que o bot envia. Em HTML do Telegram (só <b>, <i> e links); tudo o que vem
@@ -19,24 +21,23 @@ final class Mensagens
 
     public const CANCELAR_NAO = 'cancelar_nao';
 
-    public static function vinculado(Agendamento $agendamento): string
+    public static function vinculado(Cliente $cliente): string
     {
-        $negocio = $agendamento->negocio;
+        $negocio = Negocio::query()->findOrFail($cliente->negocio_id);
 
         return 'Pronto! Você vai receber aqui os lembretes dos seus agendamentos em <b>'.e($negocio->nome)."</b>.\n\n"
-            .self::resumo($agendamento)."\n\n"
             .'Mandamos um lembrete 24 horas antes, para você confirmar a presença ou cancelar, e outro 2 horas antes.';
     }
 
     public static function semCodigo(): string
     {
         return "Olá! Eu envio os lembretes dos agendamentos feitos pelo MarcAI.\n\n"
-            .'Para ativar, abra o link do seu agendamento (no e-mail de confirmação) e toque em <b>Receber lembretes no Telegram</b>.';
+            .'Para ativar, use o link <b>Ative os lembretes no Telegram</b> do e-mail do seu agendamento.';
     }
 
     public static function codigoInvalido(): string
     {
-        return 'Não encontrei esse agendamento. Abra de novo o link do e-mail de confirmação e toque em <b>Receber lembretes no Telegram</b>.';
+        return 'Esse link venceu ou já foi usado. Abra a página do seu agendamento, toque em <b>Receber lembretes no Telegram</b> e use o link que chegar no seu e-mail.';
     }
 
     public static function lembrete24h(Agendamento $agendamento): string

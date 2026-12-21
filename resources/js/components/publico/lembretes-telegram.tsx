@@ -1,49 +1,76 @@
-import { BellRing, Send } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { MailCheck, Send } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 export type Telegram = {
-    /** Abre o bot já com o código do agendamento; null se o bot não estiver configurado. */
-    link: string | null;
-    /** O cliente já ligou o Telegram neste negócio. */
-    ativo: boolean;
-};
+    /** Endereço que manda o link de ativação para o e-mail do agendamento. */
+    enviar: string;
+} | null;
 
 /**
- * Botão para o cliente ligar o Telegram e receber os lembretes (24 e 2 horas antes).
+ * Botão para o cliente receber os lembretes no Telegram (24 e 2 horas antes).
+ *
+ * O link do bot vai para o e-mail do agendamento, e não aparece aqui: quem agendou
+ * pode ter usado o e-mail de outra pessoa, e o chat fica ligado ao dono do e-mail.
  */
 export function LembretesTelegram({ telegram }: { telegram: Telegram }) {
-    if (telegram.ativo) {
+    const [estado, setEstado] = useState<'parado' | 'enviando' | 'enviado'>(
+        'parado',
+    );
+    const [erro, setErro] = useState<string | null>(null);
+
+    if (!telegram) {
+        return null;
+    }
+
+    if (estado === 'enviado') {
         return (
             <p
-                className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground"
-                data-test="telegram-ativo"
+                className="flex items-center justify-center gap-1.5 text-center text-sm text-muted-foreground"
+                data-test="telegram-enviado"
             >
-                <BellRing className="size-4 text-green-600 dark:text-green-500" />
-                Lembretes ativos no Telegram
+                <MailCheck className="size-4 shrink-0 text-green-600 dark:text-green-500" />
+                Enviamos o link para o seu e-mail. Abra por lá e toque em
+                Iniciar.
             </p>
         );
     }
 
-    if (!telegram.link) {
-        return null;
-    }
+    const pedir = () => {
+        setErro(null);
+        router.post(
+            telegram.enviar,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setEstado('enviando'),
+                onSuccess: () => setEstado('enviado'),
+                onError: (erros) => {
+                    setEstado('parado');
+                    setErro(erros.telegram ?? 'Não deu para enviar agora.');
+                },
+            },
+        );
+    };
 
     return (
         <div className="grid gap-1.5">
-            <Button asChild variant="outline" className="w-full">
-                <a
-                    href={telegram.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-test="ligar-telegram"
-                >
-                    <Send />
-                    Receber lembretes no Telegram
-                </a>
+            <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={estado === 'enviando'}
+                onClick={pedir}
+                data-test="ligar-telegram"
+            >
+                <Send />
+                Receber lembretes no Telegram
             </Button>
             <p className="text-center text-xs text-muted-foreground">
-                Abre o Telegram: toque em Iniciar. Avisamos 24 horas e 2 horas
-                antes, e você confirma ou cancela por lá.
+                {erro ??
+                    'Mandamos um link para o seu e-mail. Avisamos 24 horas e 2 horas antes, e você confirma ou cancela pelo Telegram.'}
             </p>
         </div>
     );

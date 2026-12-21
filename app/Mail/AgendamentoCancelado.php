@@ -50,7 +50,7 @@ class AgendamentoCancelado extends Mailable implements ShouldQueue
                 'sinalDevolvido' => in_array($pagamento?->status, [StatusPagamento::Aprovado, StatusPagamento::Reembolsado], true)
                     ? 'R$ '.number_format($pagamento->valor_centavos / 100, 2, ',', '.')
                     : null,
-                'cliente' => $this->agendamento->cliente->nome,
+                'cliente' => $this->agendamento->nomeDoCliente(),
                 'servico' => $this->agendamento->servico->nome,
                 'quando' => $inicio->translatedFormat('l, d \d\e F \à\s H:i'),
                 'linkParaAgendar' => route('publico.show', $negocio),

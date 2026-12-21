@@ -107,10 +107,10 @@ class SincronizarEventoGoogle implements ShouldQueue
         $cliente = $agendamento->cliente;
 
         return [
-            'summary' => "{$agendamento->servico->nome} · {$cliente->nome}",
+            'summary' => "{$agendamento->servico->nome} · {$agendamento->nomeDoCliente()}",
             'description' => implode("\n", array_filter([
-                "Cliente: {$cliente->nome}",
-                "Telefone: {$cliente->telefone}",
+                "Cliente: {$agendamento->nomeDoCliente()}",
+                "Telefone: {$agendamento->telefoneDoCliente()}",
                 "E-mail: {$cliente->email}",
                 $agendamento->presenca_confirmada_em ? 'Presença confirmada pelo Telegram' : null,
                 '',

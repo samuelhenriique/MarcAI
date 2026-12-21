@@ -196,7 +196,7 @@ describe('agendar', function () {
         expect(agendamentosDoTeste()->latest('id')->first()->profissional_id)->toBe($bruno->id);
     });
 
-    test('o cliente é reaproveitado pelo e-mail e fica com os dados mais recentes', function () {
+    test('o cliente é reaproveitado pelo e-mail, e o que foi digitado fica só no agendamento', function () {
         $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento());
         $this->post(route('publico.agendar', 'barbearia'), pedidoDeAgendamento([
             'inicio' => '2026-12-14 10:00',
@@ -207,11 +207,18 @@ describe('agendar', function () {
 
         $cliente = Cliente::withoutGlobalScope(EscopoDoNegocio::class)->sole();
 
+        // Quem agenda não comprova o e-mail: o cadastro não muda
         expect($cliente)
             ->email->toBe('maria@example.com')
-            ->nome->toBe('Maria S. Lima')
-            ->telefone->toBe('(48) 98888-1111')
-            ->and($cliente->agendamentos()->withoutGlobalScope(EscopoDoNegocio::class)->count())->toBe(2);
+            ->nome->toBe('Maria Souza')
+            ->telefone->toBe('(48) 99999-0000');
+
+        $agendamentos = $cliente->agendamentos()->withoutGlobalScope(EscopoDoNegocio::class)->orderBy('inicio')->get();
+
+        expect($agendamentos)->toHaveCount(2)
+            ->and($agendamentos[0]->nomeDoCliente())->toBe('Maria Souza')
+            ->and($agendamentos[1]->nomeDoCliente())->toBe('Maria S. Lima')
+            ->and($agendamentos[1]->telefoneDoCliente())->toBe('(48) 98888-1111');
     });
 
     test('o mesmo e-mail em outro negócio é outro cliente', function () {

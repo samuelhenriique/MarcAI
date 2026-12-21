@@ -12,7 +12,7 @@ use App\Services\AgendarHorario;
 /**
  * Trata o que chega do Telegram, pelo webhook ou pelo comando local (telegram:ouvir):
  *
- * - "/start {token}": vincula o chat ao cliente do agendamento;
+ * - "/start {codigo}": vincula o chat ao cliente do código (o link vai só por e-mail);
  * - botões dos lembretes: confirmar presença, cancelar (pede confirmação) e desistir.
  *
  * Só quem está vinculado ao cliente do agendamento mexe nele: o id do agendamento vem
@@ -62,19 +62,18 @@ final class ProcessarAtualizacao
             return;
         }
 
-        $agendamento = $this->agendamentoPeloToken($codigo);
+        $cliente = $this->telegram->clientePeloCodigo($codigo);
 
-        if (! $agendamento) {
+        if (! $cliente) {
             $this->telegram->enviarMensagem($chatId, Mensagens::codigoInvalido());
 
             return;
         }
 
-        Cliente::withoutGlobalScope(EscopoDoNegocio::class)
-            ->whereKey($agendamento->cliente_id)
-            ->update(['telegram_chat_id' => $chatId, 'telegram_vinculado_em' => now()]);
+        // Muda o vínculo, então o mesmo link não serve de novo
+        $cliente->update(['telegram_chat_id' => $chatId, 'telegram_vinculado_em' => now()]);
 
-        $this->telegram->enviarMensagem($chatId, Mensagens::vinculado($agendamento));
+        $this->telegram->enviarMensagem($chatId, Mensagens::vinculado($cliente));
     }
 
     /**
@@ -152,15 +151,6 @@ final class ProcessarAtualizacao
     {
         $this->telegram->responderBotao($callbackId);
         $this->telegram->editarMensagem($chatId, $mensagemId, Mensagens::lembrete24h($agendamento), Mensagens::botoesDoLembrete($agendamento));
-    }
-
-    private function agendamentoPeloToken(string $token): ?Agendamento
-    {
-        if (! preg_match('/^[A-Za-z0-9]{48}$/', $token)) {
-            return null;
-        }
-
-        return Agendamento::withoutGlobalScope(EscopoDoNegocio::class)->where('token', $token)->first()?->carregarDetalhes();
     }
 
     /**

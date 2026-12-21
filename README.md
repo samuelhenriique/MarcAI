@@ -138,7 +138,7 @@ Os lembretes vão por um bot do Telegram. Para testar localmente:
 1. No Telegram, fale com o [@BotFather](https://t.me/BotFather), mande `/newbot` e siga os passos. Ele devolve o **token** e o **nome de usuário** do bot.
 2. No `.env`, preencha `TELEGRAM_BOT_TOKEN` e `TELEGRAM_BOT_USERNAME` (sem o `@`).
 3. Num terminal à parte, rode `php artisan telegram:ouvir`. Localmente o Telegram não alcança o webhook, então esse comando busca as mensagens do bot.
-4. Faça um agendamento, toque em **Receber lembretes no Telegram** e depois em **Iniciar** no bot.
+4. Faça um agendamento, toque em **Receber lembretes no Telegram**, abra o link que chega no e-mail (no ambiente local, em `storage/logs/laravel.log`) e toque em **Iniciar** no bot.
 
 Os lembretes saem pelo agendador (`php artisan schedule:work`, já incluso no `composer run dev`). Para mandar na hora, sem esperar os 5 minutos, rode `php artisan lembretes:enviar`.
 

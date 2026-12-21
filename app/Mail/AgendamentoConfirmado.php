@@ -47,7 +47,7 @@ class AgendamentoConfirmado extends Mailable implements ShouldQueue
             with: [
                 'negocio' => $negocio,
                 'reagendado' => $this->reagendado,
-                'cliente' => $this->agendamento->cliente->nome,
+                'cliente' => $this->agendamento->nomeDoCliente(),
                 'servico' => $this->agendamento->servico->nome,
                 'profissional' => $this->agendamento->profissional->nome,
                 'quando' => $inicio->translatedFormat('l, d \d\e F \à\s H:i'),
@@ -56,7 +56,7 @@ class AgendamentoConfirmado extends Mailable implements ShouldQueue
                 // Só aparece se o bot estiver configurado e o cliente ainda não tiver ligado o Telegram
                 'linkTelegram' => $this->agendamento->cliente->temTelegram()
                     ? null
-                    : app(Telegram::class)->linkParaVincular($this->agendamento->token),
+                    : app(Telegram::class)->linkParaVincular($this->agendamento->cliente),
             ],
         );
     }

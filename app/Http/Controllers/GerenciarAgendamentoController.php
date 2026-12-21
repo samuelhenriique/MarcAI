@@ -16,6 +16,7 @@ use App\Services\AgendarHorario;
 use App\Services\Assistente\AssistenteDeAgendamento;
 use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
+use App\Services\Telegram\EnviarLinkDeAtivacao;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,7 @@ class GerenciarAgendamentoController extends Controller
                 'hora' => $inicio->format('H:i'),
                 'duracao_minutos' => $agendamento->servico->duracao_minutos,
                 'preco_centavos' => $agendamento->servico->preco_centavos,
-                'cliente' => $agendamento->cliente->nome,
+                'cliente' => $agendamento->nomeDoCliente(),
                 'status' => $agendamento->status->value,
                 'status_rotulo' => $aguardandoSinal ? $pagamento->status->rotulo() : $agendamento->status->rotulo(),
             ],
@@ -66,15 +67,20 @@ class GerenciarAgendamentoController extends Controller
             ] : null,
             'podeAlterar' => $agendamento->podeSerAlteradoPeloCliente($negocio),
             'prazo' => DescricaoDoPrazo::para($negocio->prazo_alteracao_minutos),
-            'telegram' => [
-                'link' => $telegram->linkParaVincular($token),
-                'ativo' => $agendamento->cliente->temTelegram(),
-            ],
+            // O link do Telegram vai só por e-mail (quem tem este link pode não ser o dono do e-mail)
+            'telegram' => $telegram->configurado() ? ['enviar' => route('gerenciar.telegram', $token)] : null,
             // Chat com IA para cancelar ou remarcar, com a chave da API configurada
             'assistente' => $assistente->disponivel() ? $assistente->conversaAtual(new Contexto($negocio, $agendamento)) : null,
             // "cancelado", "remarcado", "reservado", "pago", "pagamento_pendente" ou "erro_no_pagamento"
             'aviso' => $request->session()->get('aviso'),
         ]);
+    }
+
+    public function enviarTelegram(string $token, EnviarLinkDeAtivacao $enviar): RedirectResponse
+    {
+        $enviar->executar($this->encontrar($token)->cliente);
+
+        return back();
     }
 
     public function cancelar(string $token, AgendarHorario $agendarHorario): RedirectResponse
