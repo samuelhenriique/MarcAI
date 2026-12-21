@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Bot, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -23,6 +23,10 @@ type Props = {
     /** Primeira mensagem do assistente, antes de o cliente escrever. */
     saudacao: string;
     sugestoes: string[];
+    /** "cartao": bloco na página. "painel": dentro da janela flutuante, sem título. */
+    variante?: 'cartao' | 'painel';
+    /** Rosto ao lado das mensagens do assistente (o padrão é um ícone). */
+    avatar?: ReactNode;
 };
 
 const ROTULO_DO_BOTAO = {
@@ -40,7 +44,10 @@ export function AssistenteDeAgendamento({
     urls,
     saudacao,
     sugestoes,
+    variante = 'cartao',
+    avatar,
 }: Props) {
+    const painel = variante === 'painel';
     const [conversa, setConversa] = useState<Conversa>(inicial);
     const [texto, setTexto] = useState('');
     const [enviando, setEnviando] = useState(false);
@@ -134,14 +141,26 @@ export function AssistenteDeAgendamento({
 
     return (
         <section
-            className="flex flex-col gap-3 rounded-xl border bg-background p-4"
+            className={cn(
+                'flex flex-col gap-3',
+                painel
+                    ? 'min-h-0 flex-1 p-4'
+                    : 'rounded-xl border bg-background p-4',
+            )}
             data-test="assistente"
         >
-            <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 font-medium">
-                    <Sparkles className="size-4 text-primary" />
-                    Prefere conversar?
-                </h2>
+            <div
+                className={cn(
+                    'flex items-center justify-between gap-2',
+                    painel && (vazia ? 'hidden' : 'justify-end'),
+                )}
+            >
+                {!painel && (
+                    <h2 className="flex items-center gap-2 font-medium">
+                        <Sparkles className="size-4 text-primary" />
+                        Prefere conversar?
+                    </h2>
+                )}
                 {!vazia && (
                     <Button
                         type="button"
@@ -157,12 +176,15 @@ export function AssistenteDeAgendamento({
             </div>
 
             <div
-                className="flex max-h-96 flex-col gap-2 overflow-y-auto"
+                className={cn(
+                    'flex flex-col gap-2 overflow-y-auto',
+                    painel ? 'min-h-0 flex-1' : 'max-h-96',
+                )}
                 aria-live="polite"
             >
-                <Balao autor="assistente" texto={saudacao} />
+                <Balao autor="assistente" texto={saudacao} avatar={avatar} />
                 {conversa.mensagens.map((mensagem, i) => (
-                    <Balao key={i} {...mensagem} />
+                    <Balao key={i} {...mensagem} avatar={avatar} />
                 ))}
                 {enviando && (
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -252,7 +274,11 @@ export function AssistenteDeAgendamento({
     );
 }
 
-function Balao({ autor, texto }: Conversa['mensagens'][number]) {
+function Balao({
+    autor,
+    texto,
+    avatar,
+}: Conversa['mensagens'][number] & { avatar?: ReactNode }) {
     const doCliente = autor === 'cliente';
 
     return (
@@ -264,7 +290,8 @@ function Balao({ autor, texto }: Conversa['mensagens'][number]) {
                     : 'self-start bg-muted',
             )}
         >
-            {!doCliente && <Bot className="mt-0.5 size-4 shrink-0" />}
+            {!doCliente &&
+                (avatar ?? <Bot className="mt-0.5 size-4 shrink-0" />)}
             <span>{texto}</span>
         </div>
     );

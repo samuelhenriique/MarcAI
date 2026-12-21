@@ -10,10 +10,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import AssistenteController from '@/actions/App/Http/Controllers/AssistenteController';
-import {
-    AssistenteDeAgendamento,
-    type Conversa,
-} from '@/components/publico/assistente-de-agendamento';
+import type { Conversa } from '@/components/publico/assistente-de-agendamento';
+import { RecepcionistaFlutuante } from '@/components/publico/recepcionista-flutuante';
 import RevisaoAgendamento from '@/components/publico/revisao-agendamento';
 import {
     ImagemRecortada,
@@ -436,34 +434,6 @@ export default function Agendar({
             </header>
             <main className="limite conteudo">
                 <section className="min-w-0">
-                    {assistente && servicos.length > 0 && (
-                        <details className="mb-4">
-                            <summary className="cursor-pointer py-2 text-sm font-semibold">
-                                Agendar com o assistente
-                            </summary>
-                            <AssistenteDeAgendamento
-                                conversa={assistente}
-                                urls={{
-                                    enviar: AssistenteController.enviarNaPagina.url(
-                                        negocio.slug,
-                                    ),
-                                    confirmar:
-                                        AssistenteController.confirmarNaPagina.url(
-                                            negocio.slug,
-                                        ),
-                                    recomecar:
-                                        AssistenteController.recomecarNaPagina.url(
-                                            negocio.slug,
-                                        ),
-                                }}
-                                saudacao={`Oi! Sou o assistente de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário. Se preferir, escolha abaixo.`}
-                                sugestoes={[
-                                    'Quais serviços vocês fazem?',
-                                    'Qual o próximo horário livre?',
-                                ]}
-                            />
-                        </details>
-                    )}
                     <h2 id="servicos">Escolha o serviço</h2>
                     {!servicos.length && (
                         <p className="py-5">
@@ -712,6 +682,31 @@ export default function Agendar({
                         ))}
                 </DialogContent>
             </Dialog>
+            {assistente && servicos.length > 0 && (
+                <RecepcionistaFlutuante
+                    conversa={assistente}
+                    negocio={negocio.nome}
+                    urls={{
+                        enviar: AssistenteController.enviarNaPagina.url(
+                            negocio.slug,
+                        ),
+                        confirmar: AssistenteController.confirmarNaPagina.url(
+                            negocio.slug,
+                        ),
+                        recomecar: AssistenteController.recomecarNaPagina.url(
+                            negocio.slug,
+                        ),
+                    }}
+                    convite="Oi! Prefere ser atendido por mim? Eu vejo os horários e marco para você."
+                    saudacao={`Oi! Sou a Bia, assistente virtual de ${negocio.nome}. Me diga o serviço e o dia que prefere, que eu procuro um horário.`}
+                    sugestoes={[
+                        'Quais serviços vocês fazem?',
+                        'Qual o próximo horário livre?',
+                    ]}
+                    // No celular, acima da barra fixa da reserva
+                    className="max-[800px]:bottom-[148px]"
+                />
+            )}
         </div>
     );
 }
