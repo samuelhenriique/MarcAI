@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     config([
         'services.groq.api_key' => 'chave-de-teste',
-        'services.groq.modelo' => 'llama-3.3-70b-versatile',
+        'services.groq.modelo' => 'openai/gpt-oss-120b',
         'services.groq.url' => 'https://api.groq.com/openai/v1',
     ]);
 });
@@ -49,7 +49,7 @@ test('converte o histórico e as ferramentas para o formato da OpenAI', function
 
     expect($requisicao->url())->toBe('https://api.groq.com/openai/v1/chat/completions')
         ->and($requisicao->header('Authorization'))->toBe(['Bearer chave-de-teste'])
-        ->and($requisicao['model'])->toBe('llama-3.3-70b-versatile')
+        ->and($requisicao['model'])->toBe('openai/gpt-oss-120b')
         ->and($requisicao['tool_choice'])->toBe('auto')
         ->and($requisicao['messages'])->toBe([
             ['role' => 'system', 'content' => 'Instruções'],

@@ -174,7 +174,7 @@ O chat “Prefere conversar?” aparece na página pública e no link do agendam
 
 1. Em [console.groq.com/keys](https://console.groq.com/keys), entre (ou crie a conta) e crie uma chave.
 2. No `.env`, use `ASSISTENTE_PROVEDOR=groq` e coloque a chave em `GROQ_API_KEY`.
-3. O modelo é o Llama 3.3 70B (`llama-3.3-70b-versatile`); dá para trocar com `GROQ_MODELO`. A cota gratuita tem limite de pedidos por minuto e por dia; quando passa, o chat avisa que o assistente não respondeu.
+3. O modelo é o GPT OSS 120B (`openai/gpt-oss-120b`); dá para trocar com `GROQ_MODELO`. A cota gratuita tem limite de pedidos por minuto e por dia; quando passa, o chat avisa que o assistente não respondeu.
 
 **Claude (pago, o padrão)**
 

@@ -48,7 +48,7 @@ return [
     // API compatível com a da OpenAI. Crie a chave em https://console.groq.com/keys
     'groq' => [
         'api_key' => env('GROQ_API_KEY'),
-        'modelo' => env('GROQ_MODELO', 'llama-3.3-70b-versatile'),
+        'modelo' => env('GROQ_MODELO', 'openai/gpt-oss-120b'),
         'url' => env('GROQ_URL', 'https://api.groq.com/openai/v1'),
     ],
 
