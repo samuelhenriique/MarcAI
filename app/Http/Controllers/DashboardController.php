@@ -8,6 +8,7 @@ use App\Models\HorarioAtendimento;
 use App\Models\Profissional;
 use App\Models\Servico;
 use App\Models\Usuario;
+use App\Services\DesempenhoDoNegocio;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class DashboardController extends Controller
     /** Quantos próximos atendimentos (depois de hoje) aparecem. */
     private const PROXIMOS = 5;
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, DesempenhoDoNegocio $desempenho): Response
     {
         /** @var Usuario $usuario */
         $usuario = $request->user();
@@ -50,6 +51,8 @@ class DashboardController extends Controller
             'cliente' => $agendamento->cliente->nome,
             'servico' => $agendamento->servico->nome,
             'profissional' => $agendamento->profissional->nome,
+            'profissional_id' => $agendamento->profissional_id,
+            'emCurso' => $agendamento->inicio->lte($agora) && $agendamento->fim->gt($agora) && $agendamento->status === StatusAgendamento::Confirmado,
             'status' => $agendamento->status->value,
             'status_rotulo' => $agendamento->pagamento && $agendamento->status === StatusAgendamento::Pendente
                 ? $agendamento->pagamento->status->rotulo()
@@ -62,6 +65,7 @@ class DashboardController extends Controller
         return Inertia::render('dashboard', [
             'agora' => $agora->format('Y-m-d H:i'),
             'ehDono' => $usuario->ehDono(),
+            'desempenho' => fn () => $usuario->ehDono() ? $desempenho->dias($negocio, $hoje) : null,
             'hoje' => $ativos()->with($comDetalhes)
                 ->where('inicio', '>=', $hoje->utc())
                 ->where('inicio', '<', $amanha->utc())

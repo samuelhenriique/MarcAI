@@ -1,0 +1,52 @@
+/* O Tailwind resolve as cores de @theme na raiz, inclusive para menus em portais. */
+:root:has([data-slot='sidebar-wrapper']) {
+    --painel-preto: #101012;
+    --painel-marinho: #172846;
+    --sidebar: var(--painel-preto);
+    --sidebar-foreground: #f5f5f6;
+    --sidebar-primary: white;
+    --sidebar-primary-foreground: var(--painel-preto);
+    --sidebar-border: #303034;
+    --sidebar-accent: var(--painel-marinho);
+    --sidebar-accent-foreground: white;
+    --primary: light-dark(var(--painel-preto), #fafafa);
+    --primary-foreground: light-dark(#fff, var(--painel-preto));
+    --painel-detalhe: light-dark(var(--painel-marinho), #bed5fa);
+    --background: light-dark(#f8f8f9, #151517);
+    --foreground: light-dark(#19191c, #f4f4f5);
+    --card: light-dark(white, #232326);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --muted: light-dark(#efeff1, #303034);
+    --muted-foreground: light-dark(#606068, #b3b3ba);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --accent: light-dark(#e9edf4, var(--painel-marinho));
+    --accent-foreground: var(--painel-detalhe);
+    --border: light-dark(#e1e1e5, #424247);
+    --input: light-dark(#d1d1d6, #505055);
+}
+[data-sidebar='sidebar'] {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    [data-sidebar='menu-button'] {
+        color: inherit;
+        border-radius: 10px;
+    }
+    [data-sidebar='menu'] [data-sidebar='menu-button'][data-active='true'] {
+        background: #fff;
+        color: var(--painel-marinho);
+        font-weight: 600;
+    }
+    [data-sidebar='group-label'] {
+        font-size: 11px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #b3b3ba;
+    }
+    [data-sidebar='group'] [data-sidebar='menu-button'] {
+        height: 41px;
+        padding-inline: 12px;
+    }
+}

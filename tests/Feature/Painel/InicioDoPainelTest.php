@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\StatusAgendamento;
+use App\Enums\StatusPagamento;
 use App\Models\Agendamento;
 use App\Models\HorarioAtendimento;
 use App\Models\Negocio;
@@ -56,6 +57,36 @@ test('mostra hoje, os próximos dias e o resumo da semana', function () {
             ->where('urlPublica', route('publico.show', 'barbearia')));
 });
 
+test('estima a agenda pelo preço atual e separa sinais e devoluções por dia local', function () {
+    $this->corte->update(['preco_centavos' => 4500]);
+    $reserva = atendimentoEm('2026-12-15 23:15');
+    $reserva->update(['status' => StatusAgendamento::Concluido]);
+    atendimentoEm('2026-12-16 09:00')->update(['status' => StatusAgendamento::Cancelado]);
+    atendimentoEm('2026-12-16 09:30')->update(['status' => StatusAgendamento::Faltou]);
+    atendimentoEm('2026-12-16 09:45', $this->bia);
+    atendimentoEm('2026-12-16 12:00')->update(['status' => StatusAgendamento::Pendente]);
+    Pagamento::factory()->create([
+        'agendamento_id' => $reserva->id,
+        'status' => StatusPagamento::Reembolsado,
+        'valor_centavos' => 1200,
+        'pago_em' => '2026-12-16 01:00:00',
+        'reembolsado_em' => '2026-12-16 12:00:00',
+    ]);
+
+    $this->actingAs($this->dono)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->has('desempenho', 30)
+            ->where('desempenho.0.valor', 0)
+            ->where('desempenho.28.dia', '2026-12-15')
+            ->where('desempenho.28.sinais', 1200)
+            ->where('desempenho.28.valor', 4500)
+            ->where('desempenho.29.devolucoes', 1200)
+            ->where('desempenho.29.sinais', 0)
+            ->where('desempenho.29.reservas', 1)
+            ->where('desempenho.29.servicos.Corte', 1)
+            ->where('hoje.1.emCurso', true));
+});
+
 test('conta as reservas esperando o sinal', function () {
     $reserva = atendimentoEm('2026-12-17 09:00');
     $reserva->update(['status' => StatusAgendamento::Pendente]);
@@ -71,10 +102,12 @@ test('não mostra agendamentos de outro negócio', function () {
     $outro = Negocio::factory()->create();
     $servico = Servico::factory()->doNegocio($outro)->create();
     $profissional = Profissional::factory()->doNegocio($outro)->create();
-    Agendamento::factory()->de($profissional, $servico, CarbonImmutable::parse('2026-12-16 15:00', 'America/Sao_Paulo'))->create();
+    $externo = Agendamento::factory()->de($profissional, $servico, CarbonImmutable::parse('2026-12-16 15:00', 'America/Sao_Paulo'))->create(['status' => StatusAgendamento::Confirmado]);
+    Pagamento::factory()->aprovado()->create(['agendamento_id' => $externo->id]);
 
     $this->actingAs($this->dono)->get(route('dashboard'))
-        ->assertInertia(fn (Assert $pagina) => $pagina->has('hoje', 0)->has('proximos', 0));
+        ->assertInertia(fn (Assert $pagina) => $pagina->has('hoje', 0)->has('proximos', 0)
+            ->where('desempenho.29.sinais', 0)->where('desempenho.29.reservas', 0));
 });
 
 test('o profissional vê só os próprios atendimentos e não vê os primeiros passos', function () {
@@ -86,6 +119,7 @@ test('o profissional vê só os próprios atendimentos e não vê os primeiros p
     $this->actingAs($usuaria)->get(route('dashboard'))
         ->assertInertia(fn (Assert $pagina) => $pagina
             ->where('ehDono', false)
+            ->where('desempenho', null)
             ->has('hoje', 1)
             ->where('hoje.0.profissional', 'Bia')
             ->where('configuracao', null));

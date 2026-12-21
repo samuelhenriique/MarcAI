@@ -4,6 +4,7 @@ import {
     CalendarOff,
     ExternalLink,
     LayoutGrid,
+    Settings,
     Tag,
     Users,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as agenda } from '@/routes/agenda';
 import { index as bloqueios } from '@/routes/bloqueios';
+import { edit as negocioEdit } from '@/routes/negocio';
 import { index as profissionais } from '@/routes/profissionais';
 import * as publico from '@/routes/publico';
 import { index as servicos } from '@/routes/servicos';
@@ -40,6 +42,14 @@ const mainNavItems: NavItem[] = [
         icon: CalendarDays,
     },
     {
+        title: 'Bloqueios',
+        href: bloqueios(),
+        icon: CalendarOff,
+    },
+];
+
+const gestao: NavItem[] = [
+    {
         title: 'Serviços',
         href: servicos(),
         icon: Tag,
@@ -50,9 +60,9 @@ const mainNavItems: NavItem[] = [
         icon: Users,
     },
     {
-        title: 'Bloqueios',
-        href: bloqueios(),
-        icon: CalendarOff,
+        title: 'Configurações',
+        href: negocioEdit(),
+        icon: Settings,
     },
 ];
 
@@ -86,6 +96,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavMain items={gestao} titulo="Negócio" />
             </SidebarContent>
 
             <SidebarFooter>
