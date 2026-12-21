@@ -16,6 +16,7 @@ use App\Services\AparenciaPaginaPublica;
 use App\Services\Assistente\AssistenteDeAgendamento;
 use App\Services\Assistente\Contexto;
 use App\Services\HorariosLivres;
+use App\Services\Telegram\EnviarLinkDeAtivacao;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -159,14 +160,31 @@ class PaginaDeAgendamentoController extends Controller
                 'hora' => $inicio->format('H:i'),
                 'duracao_minutos' => $agendamento->servico->duracao_minutos,
                 'preco_centavos' => $agendamento->servico->preco_centavos,
-                'cliente' => $agendamento->cliente->nome,
+                'cliente' => $agendamento->nomeDoCliente(),
             ],
             // O mesmo link do e-mail. Só aparece aqui, logo depois de agendar.
             'linkDeGerenciamento' => route('gerenciar.show', $agendamento->token),
-            'telegram' => [
-                'link' => $telegram->linkParaVincular($agendamento->token),
-                'ativo' => $agendamento->cliente->temTelegram(),
-            ],
+            // O link do Telegram vai só por e-mail: quem agendou pode ter usado o e-mail de outra pessoa
+            'telegram' => $telegram->configurado() ? ['enviar' => route('publico.telegram', $negocio)] : null,
         ]);
+    }
+
+    /**
+     * Manda o link do Telegram para o e-mail do agendamento que acabou de ser feito (o da sessão).
+     */
+    public function enviarTelegram(Request $request, Negocio $negocio, EnviarLinkDeAtivacao $enviar): RedirectResponse
+    {
+        $agendamentoId = $request->session()->get(self::SESSAO_AGENDAMENTO);
+
+        $agendamento = is_int($agendamentoId) ? Agendamento::withoutGlobalScope(EscopoDoNegocio::class)
+            ->where('negocio_id', $negocio->id)
+            ->whereKey($agendamentoId)
+            ->first() : null;
+
+        abort_unless($agendamento !== null, 404);
+
+        $enviar->executar($agendamento->carregarDetalhes()->cliente);
+
+        return back();
     }
 }

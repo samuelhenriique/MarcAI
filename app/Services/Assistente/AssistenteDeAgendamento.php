@@ -252,7 +252,7 @@ final class AssistenteDeAgendamento
 
         return $instrucoes.<<<TEXTO
 
-            O cliente {$agendamento->cliente->nome} abriu o chat pelo link do agendamento dele:
+            O cliente {$agendamento->nomeDoCliente()} abriu o chat pelo link do agendamento dele:
             - {$agendamento->servico->nome} (servico_id {$agendamento->servico_id}), {$inicio->translatedFormat('l, d/m/Y \à\s H:i')}, com {$agendamento->profissional->nome}. Situação: {$agendamento->status->rotulo()}.
             - O cliente pode cancelar ou remarcar {$prazo}. {$pode}
             Aqui você só cuida deste agendamento: remarcar (o serviço continua o mesmo) ou cancelar. Para um agendamento novo, ele usa a página do negócio.

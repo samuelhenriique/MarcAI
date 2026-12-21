@@ -66,7 +66,7 @@ class AgendaController extends Controller
                     'status_rotulo' => $agendamento->status->rotulo(),
                     'servico' => $agendamento->servico->nome,
                     'profissional' => $agendamento->profissional->nome,
-                    'cliente' => $agendamento->cliente->only(['nome', 'email', 'telefone']),
+                    'cliente' => ['nome' => $agendamento->nomeDoCliente(), 'email' => $agendamento->cliente->email, 'telefone' => $agendamento->telefoneDoCliente()],
                     'presenca_confirmada' => $agendamento->presenca_confirmada_em !== null,
                     // "Aguardando sinal", "Sinal pago" ou "Sinal devolvido"; null sem sinal
                     'sinal' => $agendamento->pagamento ? [

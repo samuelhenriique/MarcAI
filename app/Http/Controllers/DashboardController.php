@@ -48,7 +48,7 @@ class DashboardController extends Controller
             'dia' => $agendamento->inicio->setTimezone($fuso)->toDateString(),
             'hora' => $agendamento->inicio->setTimezone($fuso)->format('H:i'),
             'fim' => $agendamento->fim->setTimezone($fuso)->format('H:i'),
-            'cliente' => $agendamento->cliente->nome,
+            'cliente' => $agendamento->nomeDoCliente(),
             'servico' => $agendamento->servico->nome,
             'profissional' => $agendamento->profissional->nome,
             'profissional_id' => $agendamento->profissional_id,

@@ -50,7 +50,7 @@ class MercadoPago
                     'currency_id' => 'BRL',
                     'unit_price' => $pagamento->valor_centavos / 100,
                 ]],
-                'payer' => ['name' => $agendamento->cliente->nome, 'email' => $agendamento->cliente->email],
+                'payer' => ['name' => $agendamento->nomeDoCliente(), 'email' => $agendamento->cliente->email],
                 'external_reference' => self::referencia($pagamento),
                 'back_urls' => ['success' => $voltar, 'pending' => $voltar, 'failure' => $voltar],
                 'auto_return' => 'approved',

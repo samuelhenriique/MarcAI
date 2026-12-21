@@ -4,6 +4,7 @@ use App\Enums\StatusAgendamento;
 use App\Jobs\EnviarLembrete;
 use App\Mail\AgendamentoCancelado;
 use App\Mail\AgendamentoConfirmado;
+use App\Mail\AtivarLembretesTelegram;
 use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\HorarioAtendimento;
@@ -13,6 +14,7 @@ use App\Models\Scopes\EscopoDoNegocio;
 use App\Models\Servico;
 use App\Models\Usuario;
 use App\Services\AgendarHorario;
+use App\Services\Telegram\EnviarLinkDeAtivacao;
 use App\Services\Telegram\Telegram;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
@@ -20,6 +22,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 /*
  * "Hoje" é domingo, 13/12/2026, 12:00 em São Paulo. A Ana atende na segunda (14/12) das
@@ -72,6 +75,14 @@ function vincularMaria(): void
     test()->maria->update(['telegram_chat_id' => CHAT_DA_MARIA, 'telegram_vinculado_em' => now()]);
 }
 
+/**
+ * O código de ativação do link que vai por e-mail para a Maria.
+ */
+function codigoDaMaria(): string
+{
+    return Str::after((string) app(Telegram::class)->linkParaVincular(test()->maria->fresh()), 'start=');
+}
+
 function doTelegram(array $atualizacao)
 {
     return test()->postJson(route('telegram.webhook'), $atualizacao, ['X-Telegram-Bot-Api-Secret-Token' => SEGREDO]);
@@ -110,26 +121,74 @@ function chamadasAoTelegram(): array
 }
 
 describe('vínculo', function () {
-    test('a confirmação e a página do link oferecem o Telegram', function () {
-        $link = 'https://t.me/MarcAIBot?start='.$this->agendamento->token;
-
+    test('a confirmação e a página do link pedem o link por e-mail, sem mostrar o do bot', function () {
         $this->get(route('gerenciar.show', $this->agendamento->token))
-            ->assertInertia(fn ($page) => $page->where('telegram', ['link' => $link, 'ativo' => false]));
+            ->assertInertia(fn ($page) => $page->where('telegram', ['enviar' => route('gerenciar.telegram', $this->agendamento->token)]))
+            ->assertDontSee('t.me/');
 
         $this->withSession(['agendamento_recem_criado' => $this->agendamento->id])
             ->get(route('publico.confirmacao', 'barbearia'))
-            ->assertInertia(fn ($page) => $page->where('telegram', ['link' => $link, 'ativo' => false]));
+            ->assertInertia(fn ($page) => $page->where('telegram', ['enviar' => route('publico.telegram', 'barbearia')]))
+            ->assertDontSee('t.me/');
     });
 
     test('sem o bot configurado, o botão não aparece', function () {
         config(['services.telegram.token' => null]);
 
         $this->get(route('gerenciar.show', $this->agendamento->token))
-            ->assertInertia(fn ($page) => $page->where('telegram.link', null));
+            ->assertInertia(fn ($page) => $page->where('telegram', null));
+
+        $this->post(route('gerenciar.telegram', $this->agendamento->token))->assertNotFound();
+    });
+
+    test('pedir o link manda o e-mail para o cadastro, até 3 vezes por hora', function () {
+        foreach (range(1, EnviarLinkDeAtivacao::POR_HORA) as $vez) {
+            $this->post(route('gerenciar.telegram', $this->agendamento->token))->assertSessionHasNoErrors();
+        }
+
+        $this->post(route('gerenciar.telegram', $this->agendamento->token))->assertSessionHasErrors('telegram');
+
+        Mail::assertQueued(AtivarLembretesTelegram::class, EnviarLinkDeAtivacao::POR_HORA);
+        Mail::assertQueued(AtivarLembretesTelegram::class, fn ($email) => $email->hasTo('maria@example.com')
+            && str_contains($email->render(), 'https://t.me/MarcAIBot?start='));
+    });
+
+    test('na confirmação, o link vai para o e-mail do agendamento recém-feito', function () {
+        $this->withSession(['agendamento_recem_criado' => $this->agendamento->id])
+            ->post(route('publico.telegram', 'barbearia'))
+            ->assertSessionHasNoErrors();
+
+        Mail::assertQueued(AtivarLembretesTelegram::class, fn ($email) => $email->hasTo('maria@example.com'));
+
+        // Sem agendamento na sessão, nada
+        $this->flushSession();
+        $this->post(route('publico.telegram', 'barbearia'))->assertNotFound();
+    });
+
+    test('quem agenda com o e-mail de outra pessoa não liga o próprio Telegram nem muda o cadastro dela', function () {
+        $this->post(route('publico.agendar', 'barbearia'), [
+            'servico_id' => $this->corte->id,
+            'profissional_id' => $this->ana->id,
+            'inicio' => '2026-12-14 11:00',
+            'nome' => 'Outra Pessoa',
+            'email' => 'maria@example.com',
+            'telefone' => '(48) 90000-0000',
+        ])->assertSessionHasNoErrors();
+
+        $doIntruso = Agendamento::withoutGlobalScope(EscopoDoNegocio::class)->latest('id')->firstOrFail();
+
+        // A confirmação não entrega o link do bot, e o token do agendamento não liga nada
+        $this->get(route('publico.confirmacao', 'barbearia'))->assertDontSee('t.me/');
+        doTelegram(mensagem('/start '.$doIntruso->token, '999'))->assertOk();
+
+        expect($this->maria->fresh())
+            ->telegram_chat_id->toBeNull()
+            ->nome->toBe('Maria')
+            ->and($doIntruso->nomeDoCliente())->toBe('Outra Pessoa');
     });
 
     test('o e-mail de confirmação traz o link do Telegram até o cliente ligar', function () {
-        $link = 'https://t.me/MarcAIBot?start='.$this->agendamento->token;
+        $link = 'https://t.me/MarcAIBot?start=';
 
         expect((new AgendamentoConfirmado($this->agendamento->fresh()))->render())->toContain($link);
 
@@ -139,7 +198,7 @@ describe('vínculo', function () {
     });
 
     test('/start com o código liga o chat ao cliente e confirma', function () {
-        doTelegram(mensagem('/start '.$this->agendamento->token))->assertOk();
+        doTelegram(mensagem('/start '.codigoDaMaria()))->assertOk();
 
         expect($this->maria->fresh())
             ->telegram_chat_id->toBe(CHAT_DA_MARIA)
@@ -147,11 +206,27 @@ describe('vínculo', function () {
 
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sendMessage')
             && $request['chat_id'] === CHAT_DA_MARIA
-            && str_contains($request['text'], 'Barbearia do Zé')
-            && str_contains($request['text'], 'Corte'));
+            && str_contains($request['text'], 'Barbearia do Zé'));
+    });
 
-        $this->get(route('gerenciar.show', $this->agendamento->token))
-            ->assertInertia(fn ($page) => $page->where('telegram.ativo', true));
+    test('o código só serve uma vez', function () {
+        $codigo = codigoDaMaria();
+
+        doTelegram(mensagem('/start '.$codigo))->assertOk();
+        $this->travel(5)->seconds();
+        doTelegram(mensagem('/start '.$codigo, '999'))->assertOk();
+
+        expect($this->maria->fresh()->telegram_chat_id)->toBe(CHAT_DA_MARIA);
+        Http::assertSent(fn (Request $request) => $request['chat_id'] === '999' && str_contains($request['text'], 'venceu ou já foi usado'));
+    });
+
+    test('o código vence', function () {
+        $codigo = codigoDaMaria();
+
+        $this->travel(Telegram::DIAS_DE_VALIDADE_DO_CODIGO + 1)->days();
+        doTelegram(mensagem('/start '.$codigo))->assertOk();
+
+        expect($this->maria->fresh()->telegram_chat_id)->toBeNull();
     });
 
     test('/start sem código ou com código errado explica o que fazer', function (string $texto, string $trecho) {
@@ -161,8 +236,9 @@ describe('vínculo', function () {
         Http::assertSent(fn (Request $request) => str_contains($request['text'], $trecho));
     })->with([
         'sem código' => ['/start', 'Para ativar'],
-        'código que não existe' => ['/start '.str_repeat('x', 48), 'Não encontrei'],
-        'código com formato errado' => ['/start abc', 'Não encontrei'],
+        'token do agendamento' => fn () => ['/start '.test()->agendamento->token, 'venceu ou já foi usado'],
+        'assinatura errada' => fn () => ['/start '.substr(codigoDaMaria(), 0, -4).'0000', 'venceu ou já foi usado'],
+        'código com formato errado' => ['/start abc', 'venceu ou já foi usado'],
     ]);
 
     test('mensagens de grupo e outros textos são ignorados', function (array $atualizacao) {
@@ -360,7 +436,7 @@ describe('comandos', function () {
         Http::fake([
             'api.telegram.org/*/deleteWebhook' => Http::response(['ok' => true, 'result' => true]),
             'api.telegram.org/*/getUpdates' => Http::response(['ok' => true, 'result' => [
-                [...mensagem('/start '.$this->agendamento->token), 'update_id' => 900],
+                [...mensagem('/start '.codigoDaMaria()), 'update_id' => 900],
             ]]),
             'api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
         ]);

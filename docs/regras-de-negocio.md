@@ -180,7 +180,7 @@ Esta é a regra mais importante de segurança do sistema.
 **Clientes**
 
 - [Implementada] Cada negócio tem os seus clientes. O mesmo e-mail em dois negócios são dois clientes diferentes.
-- [Implementada] Dentro do negócio, o cliente é **reaproveitado pelo e-mail** (sem diferença entre maiúsculas e minúsculas). Se ele voltar com outro nome ou telefone, o cadastro fica com os **dados mais recentes**.
+- [Implementada] Dentro do negócio, o cliente é **reaproveitado pelo e-mail** (sem diferença entre maiúsculas e minúsculas). Quem agenda pela página não comprova o e-mail, então o cadastro **não muda**: o nome e o telefone digitados ficam **só naquele agendamento** (é o que aparece na agenda, nos e-mails e no Google). O cadastro fica com os dados do primeiro agendamento (#26).
 
 **Agenda do painel**
 
@@ -201,7 +201,8 @@ Esta é a regra mais importante de segurança do sistema.
 
 **Vínculo**
 
-- [Implementada] O botão **Receber lembretes no Telegram** aparece na tela de confirmação, na página do link e no e-mail de confirmação (até o cliente ligar). Ele abre o bot com o token do agendamento; ao tocar em **Iniciar**, o chat fica ligado ao **cliente** naquele negócio, e vale para os próximos agendamentos dele.
+- [Implementada] O link do bot vai **só por e-mail**, para o endereço do cadastro: no e-mail de confirmação (até o cliente ligar) e quando ele toca em **Receber lembretes no Telegram** na tela de confirmação ou na página do link (até 3 e-mails por hora por cliente). Quem agendou com o e-mail de outra pessoa não recebe o link (#26).
+- [Implementada] O link leva um **código assinado**, que vence em **7 dias** e serve **uma vez**. Ao tocar em **Iniciar**, o chat fica ligado ao **cliente** naquele negócio, e vale para os próximos agendamentos dele. O token do link do agendamento não liga o Telegram.
 - [Implementada] Se o cliente bloquear o bot, ele é desligado na próxima tentativa de lembrete.
 
 **Lembretes**
@@ -261,6 +262,8 @@ Esta é a regra mais importante de segurança do sistema.
 - [Implementada] Com sinal, o agendamento nasce **`pendente`** e o horário fica **reservado por 30 minutos**. O cliente vai direto para o link do agendamento (seção do link), onde paga.
 - [Implementada] A confirmação por e-mail e o evento no Google Calendar só saem quando o pagamento é **aprovado**; aí o agendamento vira `confirmado`. Pendentes de sinal não recebem lembrete do Telegram.
 - [Implementada] Sem pagamento aprovado em 30 minutos, o agendamento é **cancelado**, o horário volta a ficar livre e o cliente recebe um e-mail avisando. Um comando do agendador confere isso a cada minuto.
+- [Implementada] Vale a **hora em que o cliente pagou** (a data de aprovação que o Mercado Pago informa), não a hora em que o aviso chega. Pago até o fim do prazo, inclusive, e com a reserva ainda pendente: confirma. Pago depois: a reserva é cancelada e o sinal volta. Sem essa data, vale a hora do aviso (#26).
+- [Implementada] O pagamento aprovado e a confirmação da reserva são gravados **juntos**, numa transação só. Se um sinal aprovado ficar com a reserva pendente (por uma falha antiga), a próxima notificação ou o comando do agendador acerta.
 - [Implementada] Boleto não é aceito (leva dias para compensar) e o pagamento é à vista.
 
 **Aprovação**

@@ -53,7 +53,7 @@ class EnviarLembrete implements ShouldQueue
         if ($resposta->status() === Telegram::BLOQUEADO) {
             Cliente::withoutGlobalScope(EscopoDoNegocio::class)
                 ->whereKey($agendamento->cliente_id)
-                ->update(['telegram_chat_id' => null, 'telegram_vinculado_em' => null]);
+                ->update(['telegram_chat_id' => null]);
 
             return;
         }

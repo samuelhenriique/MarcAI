@@ -2,6 +2,8 @@
 
 namespace App\Services\Telegram;
 
+use App\Models\Cliente;
+use App\Models\Scopes\EscopoDoNegocio;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -22,16 +24,56 @@ class Telegram
     }
 
     /**
-     * Link que abre o bot já com o código do agendamento: ao tocar em "Iniciar",
-     * o Telegram envia "/start {codigo}" para o bot. Null se o bot não estiver configurado.
+     * Quantos dias vale o link de ativação enviado por e-mail.
      */
-    public function linkParaVincular(string $codigo): ?string
+    public const DIAS_DE_VALIDADE_DO_CODIGO = 7;
+
+    /**
+     * Link que abre o bot com um código de ativação do cliente: ao tocar em "Iniciar",
+     * o Telegram envia "/start {codigo}" para o bot. Null se o bot não estiver configurado.
+     *
+     * Só vai por e-mail: quem recebe comprova que o endereço é seu. O código vence em
+     * alguns dias e só serve uma vez (a assinatura inclui o último vínculo do cliente).
+     */
+    public function linkParaVincular(Cliente $cliente): ?string
     {
         if (! $this->configurado()) {
             return null;
         }
 
+        $expira = now()->addDays(self::DIAS_DE_VALIDADE_DO_CODIGO)->getTimestamp();
+        $codigo = base_convert((string) $cliente->id, 10, 36).'-'.base_convert((string) $expira, 10, 36).'-'.self::assinatura($cliente, $expira);
+
         return 'https://t.me/'.config('services.telegram.bot_username').'?start='.$codigo;
+    }
+
+    /**
+     * O cliente do código de ativação, se ele for válido, estiver no prazo e não tiver sido usado.
+     */
+    public function clientePeloCodigo(string $codigo): ?Cliente
+    {
+        if (preg_match('/^([0-9a-z]{1,13})-([0-9a-z]{1,13})-([0-9a-f]{32})$/D', $codigo, $partes) !== 1) {
+            return null;
+        }
+
+        $expira = (int) base_convert($partes[2], 36, 10);
+        if ($expira < now()->getTimestamp()) {
+            return null;
+        }
+
+        $cliente = Cliente::withoutGlobalScope(EscopoDoNegocio::class)->find((int) base_convert($partes[1], 36, 10));
+
+        return $cliente && hash_equals(self::assinatura($cliente, $expira), $partes[3]) ? $cliente : null;
+    }
+
+    private static function assinatura(Cliente $cliente, int $expira): string
+    {
+        $dados = implode('|', [
+            'telegram', $cliente->id, $cliente->negocio_id, $cliente->email, $expira,
+            $cliente->telegram_vinculado_em?->getTimestamp() ?? 0,
+        ]);
+
+        return substr(hash_hmac('sha256', $dados, (string) config('app.key')), 0, 32);
     }
 
     /**
