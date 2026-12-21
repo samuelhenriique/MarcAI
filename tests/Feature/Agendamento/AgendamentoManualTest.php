@@ -66,5 +66,5 @@ test('profissional não pode consultar clientes, horários manuais ou criar rese
     $this->getJson(route('agenda.clientes'))->assertForbidden();
     $this->getJson(route('agenda.horarios'))->assertForbidden();
     $this->post(route('agenda.store'), $this->dados)->assertForbidden();
-    $this->get(route('agenda.index'))->assertInertia(fn ($page) => $page->where('manual',null));
+    $this->get(route('agenda.index'))->assertInertia(fn ($page) => $page->where('manual', null));
 });
