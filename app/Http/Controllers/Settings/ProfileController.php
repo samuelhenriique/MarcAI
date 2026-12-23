@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\ExclusaoDoNegocio;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,11 +18,15 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, ExclusaoDoNegocio $exclusao): Response
     {
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            // Só para o dono: a conta dele leva o negócio junto
+            'exclusao' => $user->ehDono() ? $exclusao->resumo($user->negocio) : null,
         ]);
     }
 
@@ -48,17 +51,15 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, ExclusaoDoNegocio $exclusao): RedirectResponse
     {
         $user = $request->user();
 
-        Auth::logout();
-
-        // O dono que exclui a conta leva o negócio junto (o banco apaga os dados dele em cascata).
+        // O dono que exclui a conta leva o negócio junto
         if ($user->ehDono()) {
-            $user->negocio->delete();
-            DB::afterCommit(fn () => Storage::disk('public')->deleteDirectory("paginas/{$user->negocio_id}"));
+            $exclusao->executar($user->negocio, fn () => Auth::logout());
         } else {
+            Auth::logout();
             $user->delete();
         }
 
