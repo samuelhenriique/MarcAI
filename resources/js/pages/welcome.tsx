@@ -4,11 +4,11 @@ import {
     ArrowUpRight,
     Check,
     RotateCcw,
-    Bot,
     CalendarCheck,
     CalendarOff,
     CreditCard,
     Link2,
+    Plus,
     Send,
     X,
 } from 'lucide-react';
@@ -73,6 +73,34 @@ const RECURSOS: { icone: LucideIcon; titulo: string; texto: string }[] = [
         icone: CalendarOff,
         titulo: 'Folgas e bloqueios',
         texto: 'Férias, feriados e intervalos deixam de aparecer para os clientes.',
+    },
+];
+
+const DUVIDAS = [
+    {
+        pergunta: 'Quanto custa?',
+        resposta:
+            'Nada por enquanto. O MarcAI está em fase de testes, e o uso é grátis nesse período.',
+    },
+    {
+        pergunta: 'Meu cliente precisa criar uma conta?',
+        resposta:
+            'Não. Ele abre o seu link, escolhe o horário e informa nome, e-mail e telefone.',
+    },
+    {
+        pergunta: 'O cliente precisa usar o Telegram?',
+        resposta:
+            'Não. A confirmação e o link para remarcar chegam por e-mail. O Telegram é opcional, para quem quer receber os lembretes por lá.',
+    },
+    {
+        pergunta: 'Como funciona o sinal?',
+        resposta:
+            'Você escolhe em quais serviços cobrar e o valor. O cliente paga pelo Mercado Pago, e o horário fica reservado por 30 minutos enquanto isso.',
+    },
+    {
+        pergunta: 'E se o cliente quiser cancelar?',
+        resposta:
+            'Ele cancela ou remarca pelo próprio link, até o prazo que você definir. O horário volta a ficar livre e, se houve sinal, o valor é devolvido.',
     },
 ];
 
@@ -142,7 +170,7 @@ function Demonstracao() {
                                 aria-checked={item === cor}
                                 aria-label={item.nome}
                                 title={item.nome}
-                                style={{ background: item.valor }}
+                                style={{ '--cor': item.valor } as CSSProperties}
                                 onClick={() => setCor(item)}
                             />
                         ))}
@@ -411,6 +439,7 @@ export default function Welcome({ exemplo }: Props) {
                         <nav aria-label="Página inicial">
                             <a href="#como-funciona">Como funciona</a>
                             <a href="#recursos">Recursos</a>
+                            <a href="#duvidas">Dúvidas</a>
                         </nav>
                         <div className="acesso">
                             {auth.user ? (
@@ -488,7 +517,7 @@ export default function Welcome({ exemplo }: Props) {
                         <h2>Recursos para o dia a dia</h2>
                         <div className="destaque-ia">
                             <div>
-                                <Bot size={22} />
+                                <AvatarRecepcionista className="size-14" />
                                 <h3>
                                     Uma recepcionista que atende a qualquer hora
                                 </h3>
@@ -528,6 +557,22 @@ export default function Welcome({ exemplo }: Props) {
                                 </div>
                             ))}
                         </dl>
+                    </section>
+                    <section id="duvidas">
+                        <div className="largura">
+                            <h2>Perguntas frequentes</h2>
+                            <div className="perguntas">
+                                {DUVIDAS.map(({ pergunta, resposta }) => (
+                                    <details key={pergunta} name="duvidas">
+                                        <summary>
+                                            {pergunta}
+                                            <Plus size={18} />
+                                        </summary>
+                                        <p>{resposta}</p>
+                                    </details>
+                                ))}
+                            </div>
+                        </div>
                     </section>
                     <section className="final">
                         <div className="largura">

@@ -32,6 +32,24 @@
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
+        {{-- Prévia da página inicial no WhatsApp, nas redes e no Google. Fica aqui porque eles não executam o JavaScript do React --}}
+        @if ($page['component'] === 'welcome')
+            @php($descricao = 'Compartilhe um link e receba reservas a qualquer hora. Seu cliente escolhe o serviço, o profissional e o horário, ou conversa com a Bia, a recepcionista virtual.')
+            <meta name="description" content="{{ $descricao }}">
+            <link rel="canonical" href="{{ route('home') }}">
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="MarcAI">
+            <meta property="og:locale" content="pt_BR">
+            <meta property="og:url" content="{{ route('home') }}">
+            <meta property="og:title" content="MarcAI: agendamento online para negócios de serviço">
+            <meta property="og:description" content="{{ $descricao }}">
+            <meta property="og:image" content="{{ asset('images/compartilhar.jpg') }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="Seu cliente agenda. Você ganha tempo.">
+            <meta name="twitter:card" content="summary_large_image">
+        @endif
+
         @fonts
 
         @viteReactRefresh

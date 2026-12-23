@@ -450,20 +450,30 @@
         top: 16px;
         right: 5%;
         display: flex;
-        gap: 7px;
-        padding: 5px;
+        padding: 1px 3px;
         border-radius: 99px;
         background: #0d1119b8;
         border: 1px solid #ffffff2e;
     }
+    /* O botão é maior que a bolinha, para acertar fácil com o dedo */
     .cores button {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+    }
+    .cores button::before {
+        content: '';
         width: 20px;
         height: 20px;
         border-radius: 50%;
+        background: var(--cor);
         border: 2px solid transparent;
+        background-clip: border-box;
         box-shadow: inset 0 0 0 1px #ffffff40;
     }
-    .cores button[aria-checked='true'] {
+    .cores button[aria-checked='true']::before {
         border-color: #fff;
     }
     fieldset button:hover {
@@ -791,9 +801,6 @@
         background: linear-gradient(135deg, #1a2436, #17181c 70%);
         border: 1px solid #2f3a4d;
     }
-    .destaque-ia > div:first-child > svg {
-        color: #b5cdef;
-    }
     .destaque-ia h3 {
         font-size: clamp(22px, 2vw, 28px);
         letter-spacing: -0.035em;
@@ -874,14 +881,6 @@
             max-width: 190px;
             font-size: 13px;
         }
-        .cores {
-            top: 12px;
-            gap: 5px;
-        }
-        .cores button {
-            width: 18px;
-            height: 18px;
-        }
         .final .acoes {
             display: grid;
         }
@@ -957,5 +956,85 @@
     from {
         opacity: 0;
         transform: scaleX(0.7);
+    }
+}
+
+/* ---------- Perguntas frequentes, conversa junta e toque no celular ---------- */
+.inicio-marcai {
+    .pedido-remarcar {
+        width: 100%;
+        max-width: 380px;
+        justify-self: center;
+    }
+    #duvidas {
+        border-top: 1px solid var(--linha);
+        background: #191a1e;
+        padding-block: clamp(44px, 5vw, 76px);
+    }
+    #duvidas .largura {
+        display: grid;
+        grid-template-columns: 1fr 1.7fr;
+        gap: 24px 6%;
+        align-items: start;
+    }
+    .perguntas details {
+        border-bottom: 1px solid var(--linha);
+    }
+    .perguntas summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 0;
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        cursor: pointer;
+        list-style: none;
+    }
+    .perguntas details:first-child summary {
+        padding-top: 8px;
+    }
+    .perguntas summary::-webkit-details-marker {
+        display: none;
+    }
+    .perguntas summary:hover {
+        color: #bdd4ff;
+    }
+    .perguntas summary:focus-visible {
+        outline: 3px solid #afd0ff;
+        outline-offset: 3px;
+        border-radius: 6px;
+    }
+    .perguntas summary svg {
+        flex: none;
+        color: var(--suave);
+        transition: transform 0.2s;
+    }
+    .perguntas details[open] summary svg {
+        transform: rotate(45deg);
+    }
+    .perguntas p {
+        max-width: 620px;
+        padding: 0 34px 20px 0;
+        color: #bdc1cc;
+        line-height: 1.65;
+    }
+    @media (max-width: 900px) {
+        #duvidas .largura {
+            grid-template-columns: 1fr;
+        }
+        .pedido-remarcar {
+            justify-self: start;
+        }
+    }
+    @media (max-width: 520px) {
+        .cores {
+            top: 8px;
+        }
+        .cores button {
+            width: 38px;
+            height: 38px;
+        }
     }
 }
