@@ -40,12 +40,6 @@
         font-size: 23px;
         gap: 9px;
     }
-    .marca svg {
-        background: #d4e4ff;
-        color: #142440;
-        padding: 5px;
-        border-radius: 9px;
-    }
     nav,
     .acesso {
         gap: 30px;
