@@ -405,7 +405,7 @@ export default function Welcome({ exemplo }: Props) {
                 <header>
                     <div className="largura">
                         <Link href="/" className="marca">
-                            <AppLogoIcon className="size-8 fill-current" />
+                            <AppLogoIcon className="size-7 fill-current" />
                             MarcAI
                         </Link>
                         <nav aria-label="Página inicial">
