@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     # PostgreSQL para o `composer setup` rodar as migrations (mesmos dados do .env.example).
-    # Os testes do Pest continuam usando SQLite em memória (phpunit.xml).
+    # Aqui o Pest usa SQLite em memória (phpunit.xml); o job abaixo repete a suíte no PostgreSQL.
     services:
       postgres:
         image: postgres:17
@@ -53,3 +53,58 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # A mesma suíte no banco de produção. A trava contra dois agendamentos no mesmo
+  # horário só existe no PostgreSQL, então só é testada aqui.
+  postgresql:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: marcai_testes
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Estas variáveis valem mais que as do phpunit.xml
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: marcai_testes
+      DB_USERNAME: postgres
+      DB_PASSWORD: ''
+      DB_URL: ''
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Run tests on PostgreSQL
+        run: php artisan test

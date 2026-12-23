@@ -43,7 +43,8 @@ Quando uma regra mudar, atualize este arquivo no mesmo pull request.
 - [Implementada] Todo usuário do painel pertence a **um único negócio**.
 - [Implementada] Papéis possíveis: `dono` e `profissional`.
 - [Implementada] O **e-mail é único no sistema inteiro**. A mesma pessoa não pode ter conta em dois negócios com o mesmo e-mail.
-- [Implementada] Quando o **dono exclui a conta**, o negócio é excluído junto, com todos os dados dele (usuários, e futuramente serviços, agendamentos etc.).
+- [Implementada] Quando o **dono exclui a conta**, o negócio é excluído junto, com todos os dados dele (usuários, profissionais, serviços, clientes, agendamentos e pagamentos). A tela mostra o que será apagado.
+- [Implementada] O dono **não consegue excluir a conta** enquanto houver reservas por vir (pendentes ou confirmadas) ou sinais por devolver.
 - [Implementada] Quando um **profissional exclui a conta**, só ele sai. O negócio continua.
 - [Implementada] O dono cadastra os profissionais e pode ligar cada um a um usuário do painel (#3, ver seção 6).
 - [Planejada] O dono convida novos usuários (profissionais) para entrar no painel do negócio.

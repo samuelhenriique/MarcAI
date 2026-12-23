@@ -2,6 +2,7 @@ import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
+import type { ExclusaoDoNegocio } from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -18,9 +19,12 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    exclusao,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    /** Só para o dono; null para o profissional. */
+    exclusao: ExclusaoDoNegocio | null;
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -124,7 +128,7 @@ export default function Profile({
                 </Form>
             </div>
 
-            <DeleteUser />
+            <DeleteUser exclusao={exclusao} />
         </>
     );
 }
