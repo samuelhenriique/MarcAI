@@ -154,3 +154,14 @@ test('a página inicial mostra o link de exemplo só se a barbearia do seed exis
     $this->get(route('home'))
         ->assertInertia(fn (Assert $pagina) => $pagina->where('exemplo', 'barbearia-exemplo'));
 });
+
+test('a página inicial traz do servidor a prévia para quem compartilha o link', function () {
+    $this->get(route('home'))
+        ->assertSee('<meta name="description"', false)
+        ->assertSee('<meta property="og:image" content="'.asset('images/compartilhar.jpg').'">', false);
+
+    expect(public_path('images/compartilhar.jpg'))->toBeFile();
+
+    // As outras páginas não levam a prévia da página inicial
+    $this->get(route('login'))->assertDontSee('og:image', false);
+});
